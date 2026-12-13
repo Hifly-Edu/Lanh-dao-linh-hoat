@@ -272,102 +272,108 @@ extras: {
       questions:['What happened? Which reason comes up most often?','Each time you do it for them, what happens to them, and to your time?','Which task next week will you ask "What do you think?" about before doing it yourself?'] } }
 },
 
-/* ---------- 12. PHÂN TÍCH & XỬ LÝ VẤN ĐỀ ---------- */
+/* ---------- 12. PHÂN TÍCH & XỬ LÝ VẤN ĐỀ (KHUNG G-R-O-W) ---------- */
 problemSolving: {
   vi:{
-    title:'Phân tích & Xử lý vấn đề',
-    subtitle:'Giúp nhân viên nhìn đúng gốc rễ vấn đề và tự xây giải pháp thay vì đẩy việc ngược lên lãnh đạo',
+    title:'Phân tích & Xử lý vấn đề theo khung G-R-O-W',
+    subtitle:'Đặt câu hỏi theo G-R-O-W để nhân viên nhìn đúng thực trạng, phân tích nguyên nhân gốc rễ và tự xây kế hoạch xử lý',
     useWhen:'Khi công việc gặp sự cố, tắc nghẽn, phát sinh lỗi lặp lại, hoặc nhân viên mang vấn đề đến hỏi cách xử lý',
     remember:[
-      'Tách biệt triệu chứng (biểu hiện bên ngoài) với nguyên nhân gốc rễ trước khi bàn giải pháp',
-      'Hỏi để nhân viên tự phân tích và đề xuất ít nhất 2 phương án — tránh nhận "con khỉ" làm thay',
-      'Điều chỉnh mức độ dẫn dắt theo cấp độ D của nhân viên ở đúng nhiệm vụ này'
+      'Đi đúng trình tự G – R – O – W: làm rõ đích đến trước, đối diện thực trạng & nguyên nhân rồi mới bàn giải pháp',
+      'Hỏi để nhân viên tự phân tích và đề xuất phương án — tránh nhận "con khỉ" làm thay',
+      'Điều chỉnh tỷ lệ hỏi – chỉ dẫn theo cấp độ D của nhân viên ở đúng nhiệm vụ này'
     ],
     steps:[
-      { k:'1', t:'Xác định vấn đề thật', cap:'Tách sự thật khỏi cảm xúc và suy đoán',
+      { k:'G', t:'Xác định mục tiêu (Goal)', cap:'Tầm nhìn · Ưu tiên · Cùng hiểu đích đến',
         lines:[
-          ['Làm rõ hiện trạng','Cụ thể điều gì đang xảy ra với {{TASK}}? Dữ kiện hoặc dấu hiệu nào cho thấy đây là vấn đề?'],
-          ['So với mục tiêu','Mục tiêu mình cần đạt là {{GOAL}}. Hiện tại khoảng cách giữa thực tế và mục tiêu là bao nhiêu?'],
-          ['Khoanh vùng tác động','Nếu vấn đề này chưa được xử lý, nó đang ảnh hưởng thế nào đến {{IMPACT}}?']
+          ['Làm rõ đích đến','Với {{TASK}}, cụ thể bạn muốn đạt được điều gì sau buổi trao đổi hôm nay? Mục tiêu cần đạt là {{GOAL}} trước {{DEADLINE}}.'],
+          ['Tiêu chuẩn đạt được','Làm thế nào bạn biết mình đã giải quyết xong và đạt mục tiêu này?'],
+          ['Tầm nhìn & Ưu tiên','Tại sao việc xử lý dứt điểm vấn đề này lại quan trọng lúc này? Điều gì cần ưu tiên trước nhất?']
         ] },
-      { k:'2', t:'Phân tích nguyên nhân gốc rễ', cap:'Đi sâu hơn triệu chứng bề mặt (hỏi Vì sao / Điều gì dẫn đến)',
+      { k:'R', t:'Đối diện thực trạng (Reality)', cap:'Đánh giá lại · Trách nhiệm · Tìm nguyên nhân gốc rễ',
         lines:[
-          ['Tìm nguyên nhân trực tiếp','Theo bạn, điều gì trực tiếp gây ra tình trạng {{FACT}}?'],
-          ['Đào sâu gốc rễ','Đằng sau nguyên nhân đó, còn yếu tố hệ thống, quy trình hay cách phối hợp nào khác không?'],
-          ['Phân định vùng kiểm soát','Trong những nguyên nhân vừa nêu, đâu là phần mình kiểm soát được và đâu là phần ngoài tầm kiểm soát?']
+          ['Đánh giá đã làm gì','Với {{TASK}}, bạn đã làm những gì cho đến hiện tại? Cái gì đã hiệu quả, cái gì chưa hiệu quả?'],
+          ['Nêu rõ vấn đề & sự thật','Theo dữ kiện hiện có là {{FACT}}, theo bạn vấn đề cốt lõi ở đây là gì? Nếu tiếp diễn, nó tác động thế nào đến {{IMPACT}}?'],
+          ['Tìm nguyên nhân gốc rễ','Nguyên nhân thật sự dẫn đến tình trạng này là gì? Đâu là phần nguyên nhân nằm trong tầm kiểm soát của chúng ta?'],
+          ['Nhìn nhận trách nhiệm','Nhìn lại toàn bộ quá trình, phần trách nhiệm của bạn trong tình huống này là gì, và phần của tôi là gì?']
         ] },
-      { k:'3', t:'Tạo phương án & đánh giá', cap:'Mở rộng lựa chọn trước khi chọn một hướng tối ưu',
+      { k:'O', t:'Khám phá giải pháp (Options)', cap:'Tư duy sáng tạo · Tư duy phát triển · Mở rộng lựa chọn',
         lines:[
-          ['Khơi gợi phương án','Để giải quyết phần nguyên nhân kiểm soát được, bạn nghĩ có ít nhất 2–3 phương án nào?'],
-          ['So sánh ưu – nhược điểm','Với từng phương án, ưu điểm, rủi ro và nguồn lực cần có là gì?'],
-          ['Tránh nhận làm thay','Nếu tôi không ở đây lúc này, bạn sẽ chọn phương án nào trước? Vì sao?']
+          ['Mở rộng phương án','Để giải quyết nguyên nhân gốc rễ vừa nêu, bạn thấy có những phương án nào? Còn cách làm nào khác nữa không?'],
+          ['Phân tích ưu – nhược điểm','Với từng phương án, ưu điểm, rủi ro và nguồn lực cần có là gì?'],
+          ['Chọn phương án tối ưu','Trong các lựa chọn đó, phương án nào tối ưu nhất với bạn lúc này? Nếu tôi không ở đây, bạn sẽ chọn cách nào trước?']
         ] },
-      { k:'4', t:'Chốt hành động & phòng ngừa', cap:'Biến giải pháp thành bước làm kiểm chứng được',
+      { k:'W', t:'Lên kế hoạch hành động & hỗ trợ (Way forward)', cap:'Lên kế hoạch · Sự sẵn sàng · Tóm ý chính · Hỗ trợ & phối hợp',
         lines:[
-          ['Chốt bước đầu tiên','Bước hành động đầu tiên bạn sẽ làm là gì, ai phối hợp, và hoàn thành trước {{DEADLINE}}?'],
-          ['Phòng ngừa lặp lại','Mình cần thay đổi điểm kiểm tra hoặc thói quen nào để vấn đề này không lặp lại?'],
-          ['Chốt cách theo dõi','Làm sao cả hai biết giải pháp đang hiệu quả? Mình xem lại kết quả vào khi nào?']
+          ['Lên kế hoạch cụ thể','Kế hoạch sắp tới của bạn là gì? Bước đầu tiên bạn sẽ làm là gì và hoàn thành trước {{DEADLINE}}?'],
+          ['Lường trước khó khăn','Bạn dự đoán có thể gặp khó khăn hay rào cản gì khi triển khai? Bạn sẽ xử lý ra sao?'],
+          ['Mức độ sẵn sàng','Từ 1 đến 10, mức độ sẵn sàng và cam kết của bạn với kế hoạch này là bao nhiêu? Điều gì giúp con số đó cao hơn?'],
+          ['Hỗ trợ & phối hợp','Bạn cần tôi hỗ trợ gì? Chúng ta sẽ phối hợp và kiểm tra tiến độ với nhau như thế nào?'],
+          ['Tóm lại điểm chính','Bạn tóm lại giúp tôi những điểm chính đã thống nhất: làm gì, khi nào xong và khi nào mình xem lại nhé.']
         ] }
     ],
     byD:{
-      D1:'Với D1: giải thích rõ nguyên nhân và chỉ dẫn trực tiếp phương án chuẩn, kèm ví dụ cụ thể.',
-      D2:'Với D2: lắng nghe sự bối rối trước, cùng phân tích nguyên nhân, gợi ý 2 phương án rồi bạn chốt hướng và giải thích vì sao.',
-      D3:'Với D3: hỏi mở để nhân viên tự phân tích gốc rễ và tự chọn phương án; chỉ góp ý thêm khi họ hỏi.',
-      D4:'Với D4: để nhân viên chủ động chẩn đoán, quyết định giải pháp và chỉ báo lại kết quả hoặc nguồn lực cần bạn tháo gỡ.'
+      D1:'Với D1: dùng khung G-R-O-W nhưng bạn dẫn dắt rõ ở bước O và W — giải thích nguyên nhân và chỉ dẫn trực tiếp cách làm chuẩn.',
+      D2:'Với D2: lắng nghe sự bối rối ở bước R trước, cùng phân tích nguyên nhân, gợi ý 2 phương án ở bước O rồi bạn chốt hướng và giải thích vì sao.',
+      D3:'Với D3: hỏi mở xuyên suốt G-R-O-W để nhân viên tự phân tích gốc rễ và tự chọn phương án; chỉ góp ý thêm khi họ hỏi.',
+      D4:'Với D4: để nhân viên chủ động tự phân tích, quyết định giải pháp và chỉ báo lại kế hoạch hành động hoặc nguồn lực cần bạn tháo gỡ.'
     },
     checklist:[
-      'Đã làm rõ vấn đề bằng sự thật/số liệu, không bàn trên cảm tính',
-      'Đã đi qua nguyên nhân gốc rễ trước khi nhảy vào giải pháp',
-      'Nhân viên tự nêu được ít nhất 2 phương án và chọn 1 hướng',
-      'Có bước hành động cụ thể, hạn chót và cách phòng ngừa lặp lại'
+      'G: Đã làm rõ muốn đạt được gì, tiêu chuẩn đạt và vì sao quan trọng',
+      'R: Đã đánh giá cái hiệu quả/chưa hiệu quả, chỉ ra đúng vấn đề và nguyên nhân gốc rễ',
+      'O: Nhân viên tự nêu được nhiều phương án và chọn ra phương án tối ưu',
+      'W: Đã chốt kế hoạch, rào cản, mức độ sẵn sàng (1–10), cách phối hợp và tóm ý chính'
     ]
   },
   en:{
-    title:'Problem Analysis & Solving',
-    subtitle:'Help team members see the root cause and build their own solution instead of handing the problem up to you',
+    title:'Problem Analysis & Solving (G-R-O-W Framework)',
+    subtitle:'Use G-R-O-W questions to help team members face reality, uncover root causes, and build their own action plan',
     useWhen:'When work hits a snag, an issue repeats, or a team member brings a problem asking you to fix it',
     remember:[
-      'Separate visible symptoms from root causes before jumping into solutions',
-      'Ask so they analyse and propose at least 2 options — avoid taking the monkey onto your shoulder',
-      'Adjust how much you direct vs. ask based on their D level on this specific task'
+      'Follow G – R – O – W in order: clarify the goal first, examine reality and root causes before jumping to options',
+      'Ask so they analyse and propose options — avoid taking the monkey onto your shoulder',
+      'Adjust how much you ask vs. direct based on their D level on this specific task'
     ],
     steps:[
-      { k:'1', t:'Define the real problem', cap:'Separate facts from feelings and assumptions',
+      { k:'G', t:'Clarify the Goal', cap:'Vision · Priorities · Shared destination',
         lines:[
-          ['Clarify what is happening','What specifically is happening with {{TASK}}? What facts or signs show this is a problem?'],
-          ['Compare with the goal','The goal we need is {{GOAL}}. How big is the gap between where we are and that goal?'],
-          ['Scope the impact','If this stays unresolved, how does it affect {{IMPACT}}?']
+          ['Define the outcome','On {{TASK}}, what specifically do you want to achieve from our conversation today? Our target is {{GOAL}} by {{DEADLINE}}.'],
+          ['Success criteria','How will you know the problem is solved and the goal is met?'],
+          ['Why it matters','Why is resolving this important right now? What is the top priority?']
         ] },
-      { k:'2', t:'Analyse the root cause', cap:'Go beneath surface symptoms',
+      { k:'R', t:'Face the Reality', cap:'Re-evaluate · Responsibility · Root cause',
         lines:[
-          ['Find the direct cause','In your view, what directly caused {{FACT}}?'],
-          ['Dig to the root','Behind that cause, what process, habit, or coordination factor is also at play?'],
-          ['Separate what is in control','Of the causes we named, which are within our control and which are outside it?']
+          ['Review what was done','On {{TASK}}, what have you done so far? What worked and what didn’t?'],
+          ['Name the problem & facts','Looking at the facts ({{FACT}}), what is the core problem here? If it continues, how does it affect {{IMPACT}}?'],
+          ['Uncover root causes','What is the real root cause behind this? Which causes are within our control?'],
+          ['Own responsibility','Looking back honestly, what is your part in how this happened, and what is mine?']
         ] },
-      { k:'3', t:'Generate & weigh options', cap:'Widen choices before picking the best path',
+      { k:'O', t:'Explore Options', cap:'Creative thinking · Growth mindset · Widen choices',
         lines:[
-          ['Draw out options','To tackle the part we control, what 2–3 options can you see?'],
+          ['Generate options','To tackle the root cause we named, what options do you have? What different ways could we try?'],
           ['Weigh pros and cons','For each option, what are the upsides, risks, and resources needed?'],
-          ['Avoid taking the monkey','If I weren’t here right now, which option would you go with first, and why?']
+          ['Choose the best option','Which option is optimal right now? If I weren’t here, which one would you choose first?']
         ] },
-      { k:'4', t:'Agree action & prevention', cap:'Turn the solution into verifiable steps',
+      { k:'W', t:'Way Forward & Support', cap:'Action plan · Readiness · Summary · Support & coordination',
         lines:[
-          ['Lock the first step','What is the first concrete step you’ll take, who is involved, and by {{DEADLINE}}?'],
-          ['Prevent recurrence','What checkpoint or habit should we adjust so this doesn’t happen again?'],
-          ['Agree how to track','How will we both know the fix is working? When shall we review the result?']
+          ['Lock the plan','What is your plan going forward? What is your first concrete step and by {{DEADLINE}}?'],
+          ['Anticipate obstacles','What difficulties might come up during execution, and how will you handle them?'],
+          ['Check readiness','On a scale of 1 to 10, how ready and committed are you to this plan? What would raise that number?'],
+          ['Support & coordination','What support do you need from me? How shall we coordinate and check progress?'],
+          ['Summarise key points','Please sum up the key points we agreed: what you’ll do, by when, and when we’ll review.']
         ] }
     ],
     byD:{
-      D1:'For D1: explain the cause clearly and give direct instructions on the standard fix, with an example.',
-      D2:'For D2: listen to their frustration first, analyse together, offer 2 options, then you decide the direction and explain why.',
-      D3:'For D3: ask open questions so they diagnose the root cause and choose the option; add input only if asked.',
-      D4:'For D4: let them diagnose, decide the fix, and simply update you on outcomes or resources they need cleared.'
+      D1:'For D1: follow G-R-O-W while leading clearly in O and W — explain the cause and give direct instructions on the standard fix.',
+      D2:'For D2: listen to their frustration in R first, analyse together, offer 2 options in O, then decide the direction and explain why.',
+      D3:'For D3: ask open questions across G-R-O-W so they diagnose the root cause and choose the option; add input only if asked.',
+      D4:'For D4: let them diagnose, decide the fix, and simply update you on the action plan or resources they need cleared.'
     },
     checklist:[
-      'Defined the problem with facts/figures rather than assumptions',
-      'Explored root causes before jumping to solutions',
-      'Team member generated at least 2 options and chose one',
-      'Agreed concrete next step, deadline, and a prevention measure'
+      'G: Clarified what to achieve, how to know it is met, and why it matters',
+      'R: Reviewed what worked/didn’t, named the core problem and root cause',
+      'O: Team member generated multiple options and chose the optimal one',
+      'W: Agreed plan, obstacles, readiness (1–10), coordination, and summary'
     ]
   }
 }
