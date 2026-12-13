@@ -270,5 +270,106 @@ extras: {
     en:{ title:'The monkey on my shoulder', intro:'The things you did for, fixed for, or decided for your team member.',
       reasons:['It was urgent','I’m faster','Afraid of mistakes','Felt sorry for them','Didn’t trust them yet'],
       questions:['What happened? Which reason comes up most often?','Each time you do it for them, what happens to them, and to your time?','Which task next week will you ask "What do you think?" about before doing it yourself?'] } }
+},
+
+/* ---------- 12. PHÂN TÍCH & XỬ LÝ VẤN ĐỀ ---------- */
+problemSolving: {
+  vi:{
+    title:'Phân tích & Xử lý vấn đề',
+    subtitle:'Giúp nhân viên nhìn đúng gốc rễ vấn đề và tự xây giải pháp thay vì đẩy việc ngược lên lãnh đạo',
+    useWhen:'Khi công việc gặp sự cố, tắc nghẽn, phát sinh lỗi lặp lại, hoặc nhân viên mang vấn đề đến hỏi cách xử lý',
+    remember:[
+      'Tách biệt triệu chứng (biểu hiện bên ngoài) với nguyên nhân gốc rễ trước khi bàn giải pháp',
+      'Hỏi để nhân viên tự phân tích và đề xuất ít nhất 2 phương án — tránh nhận "con khỉ" làm thay',
+      'Điều chỉnh mức độ dẫn dắt theo cấp độ D của nhân viên ở đúng nhiệm vụ này'
+    ],
+    steps:[
+      { k:'1', t:'Xác định vấn đề thật', cap:'Tách sự thật khỏi cảm xúc và suy đoán',
+        lines:[
+          ['Làm rõ hiện trạng','Cụ thể điều gì đang xảy ra với {{TASK}}? Dữ kiện hoặc dấu hiệu nào cho thấy đây là vấn đề?'],
+          ['So với mục tiêu','Mục tiêu mình cần đạt là {{GOAL}}. Hiện tại khoảng cách giữa thực tế và mục tiêu là bao nhiêu?'],
+          ['Khoanh vùng tác động','Nếu vấn đề này chưa được xử lý, nó đang ảnh hưởng thế nào đến {{IMPACT}}?']
+        ] },
+      { k:'2', t:'Phân tích nguyên nhân gốc rễ', cap:'Đi sâu hơn triệu chứng bề mặt (hỏi Vì sao / Điều gì dẫn đến)',
+        lines:[
+          ['Tìm nguyên nhân trực tiếp','Theo bạn, điều gì trực tiếp gây ra tình trạng {{FACT}}?'],
+          ['Đào sâu gốc rễ','Đằng sau nguyên nhân đó, còn yếu tố hệ thống, quy trình hay cách phối hợp nào khác không?'],
+          ['Phân định vùng kiểm soát','Trong những nguyên nhân vừa nêu, đâu là phần mình kiểm soát được và đâu là phần ngoài tầm kiểm soát?']
+        ] },
+      { k:'3', t:'Tạo phương án & đánh giá', cap:'Mở rộng lựa chọn trước khi chọn một hướng tối ưu',
+        lines:[
+          ['Khơi gợi phương án','Để giải quyết phần nguyên nhân kiểm soát được, bạn nghĩ có ít nhất 2–3 phương án nào?'],
+          ['So sánh ưu – nhược điểm','Với từng phương án, ưu điểm, rủi ro và nguồn lực cần có là gì?'],
+          ['Tránh nhận làm thay','Nếu tôi không ở đây lúc này, bạn sẽ chọn phương án nào trước? Vì sao?']
+        ] },
+      { k:'4', t:'Chốt hành động & phòng ngừa', cap:'Biến giải pháp thành bước làm kiểm chứng được',
+        lines:[
+          ['Chốt bước đầu tiên','Bước hành động đầu tiên bạn sẽ làm là gì, ai phối hợp, và hoàn thành trước {{DEADLINE}}?'],
+          ['Phòng ngừa lặp lại','Mình cần thay đổi điểm kiểm tra hoặc thói quen nào để vấn đề này không lặp lại?'],
+          ['Chốt cách theo dõi','Làm sao cả hai biết giải pháp đang hiệu quả? Mình xem lại kết quả vào khi nào?']
+        ] }
+    ],
+    byD:{
+      D1:'Với D1: giải thích rõ nguyên nhân và chỉ dẫn trực tiếp phương án chuẩn, kèm ví dụ cụ thể.',
+      D2:'Với D2: lắng nghe sự bối rối trước, cùng phân tích nguyên nhân, gợi ý 2 phương án rồi bạn chốt hướng và giải thích vì sao.',
+      D3:'Với D3: hỏi mở để nhân viên tự phân tích gốc rễ và tự chọn phương án; chỉ góp ý thêm khi họ hỏi.',
+      D4:'Với D4: để nhân viên chủ động chẩn đoán, quyết định giải pháp và chỉ báo lại kết quả hoặc nguồn lực cần bạn tháo gỡ.'
+    },
+    checklist:[
+      'Đã làm rõ vấn đề bằng sự thật/số liệu, không bàn trên cảm tính',
+      'Đã đi qua nguyên nhân gốc rễ trước khi nhảy vào giải pháp',
+      'Nhân viên tự nêu được ít nhất 2 phương án và chọn 1 hướng',
+      'Có bước hành động cụ thể, hạn chót và cách phòng ngừa lặp lại'
+    ]
+  },
+  en:{
+    title:'Problem Analysis & Solving',
+    subtitle:'Help team members see the root cause and build their own solution instead of handing the problem up to you',
+    useWhen:'When work hits a snag, an issue repeats, or a team member brings a problem asking you to fix it',
+    remember:[
+      'Separate visible symptoms from root causes before jumping into solutions',
+      'Ask so they analyse and propose at least 2 options — avoid taking the monkey onto your shoulder',
+      'Adjust how much you direct vs. ask based on their D level on this specific task'
+    ],
+    steps:[
+      { k:'1', t:'Define the real problem', cap:'Separate facts from feelings and assumptions',
+        lines:[
+          ['Clarify what is happening','What specifically is happening with {{TASK}}? What facts or signs show this is a problem?'],
+          ['Compare with the goal','The goal we need is {{GOAL}}. How big is the gap between where we are and that goal?'],
+          ['Scope the impact','If this stays unresolved, how does it affect {{IMPACT}}?']
+        ] },
+      { k:'2', t:'Analyse the root cause', cap:'Go beneath surface symptoms',
+        lines:[
+          ['Find the direct cause','In your view, what directly caused {{FACT}}?'],
+          ['Dig to the root','Behind that cause, what process, habit, or coordination factor is also at play?'],
+          ['Separate what is in control','Of the causes we named, which are within our control and which are outside it?']
+        ] },
+      { k:'3', t:'Generate & weigh options', cap:'Widen choices before picking the best path',
+        lines:[
+          ['Draw out options','To tackle the part we control, what 2–3 options can you see?'],
+          ['Weigh pros and cons','For each option, what are the upsides, risks, and resources needed?'],
+          ['Avoid taking the monkey','If I weren’t here right now, which option would you go with first, and why?']
+        ] },
+      { k:'4', t:'Agree action & prevention', cap:'Turn the solution into verifiable steps',
+        lines:[
+          ['Lock the first step','What is the first concrete step you’ll take, who is involved, and by {{DEADLINE}}?'],
+          ['Prevent recurrence','What checkpoint or habit should we adjust so this doesn’t happen again?'],
+          ['Agree how to track','How will we both know the fix is working? When shall we review the result?']
+        ] }
+    ],
+    byD:{
+      D1:'For D1: explain the cause clearly and give direct instructions on the standard fix, with an example.',
+      D2:'For D2: listen to their frustration first, analyse together, offer 2 options, then you decide the direction and explain why.',
+      D3:'For D3: ask open questions so they diagnose the root cause and choose the option; add input only if asked.',
+      D4:'For D4: let them diagnose, decide the fix, and simply update you on outcomes or resources they need cleared.'
+    },
+    checklist:[
+      'Defined the problem with facts/figures rather than assumptions',
+      'Explored root causes before jumping to solutions',
+      'Team member generated at least 2 options and chose one',
+      'Agreed concrete next step, deadline, and a prevention measure'
+    ]
+  }
 }
+
 };

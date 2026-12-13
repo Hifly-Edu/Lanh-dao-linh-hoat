@@ -328,10 +328,40 @@ function build5A(vars, lang){
   return { title: A.title, rows: A.rows };
 }
 
+
+function buildProblemSolving(level, vars, lang){
+  var P = W.LDLH_DATA.problemSolving[lang];
+  var v = Object.assign({ __blank:'(…)' }, vars);
+  return {
+    title: P.title, subtitle: P.subtitle, useWhen: P.useWhen, remember: P.remember,
+    level: level, byD: P.byD[level] || P.byD.D3, checklist: P.checklist,
+    steps: P.steps.map(function(s){
+      return {
+        k: s.k, t: s.t, cap: s.cap,
+        lines: s.lines.map(function(l){ return [l[0], fill(l[1], v)]; })
+      };
+    })
+  };
+}
+
+function personalizeStarterLine(line, vars){
+  var out = String(line || '');
+  var goal = (vars && vars.GOAL && vars.GOAL.trim()) ? vars.GOAL.trim() : '';
+  var task = (vars && vars.TASK && vars.TASK.trim()) ? vars.TASK.trim() : goal;
+  if (task){
+    out = out.replace(/\(tên việc\)/gi, task).replace(/\(the task\)/gi, task);
+  }
+  if (goal){
+    out = out.replace(/\(tên mục tiêu\)/gi, goal).replace(/\(the goal\)/gi, goal);
+  }
+  return out;
+}
+
 W.LDLH_ENGINE = {
   diagnose: diagnose, scoreGoal: scoreGoal, readSituation: readSituation,
   buildStarter: buildStarter, buildFollowUp: buildFollowUp,
   buildAccountability: buildAccountability, buildSBIA: buildSBIA, build5A: build5A,
+  buildProblemSolving: buildProblemSolving, personalizeStarterLine: personalizeStarterLine,
   ISSUE: ISSUE, fill: fill, norm: norm
 };
 })(window);

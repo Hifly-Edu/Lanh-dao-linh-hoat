@@ -320,3 +320,38 @@ textarea::placeholder,input::placeholder{color:#9aa8bb}
 .stepitem p{margin:0; font-size:.92rem; color:var(--muted); line-height:1.7}
 .acc .body{font-size:.92rem; line-height:1.75; color:var(--ink)}
 .minitable td .chip{white-space:nowrap}
+
+/* ---------- Nâng cấp Chẩn đoán & Coaching 1:1 ---------- */
+.stylecard{border-left:4px solid var(--navy-900); background:linear-gradient(180deg,#fff,var(--navy-50))}
+.coachgroup{margin-bottom:1.1rem}
+.coachgroup:last-child{margin-bottom:0}
+.coachgroup-head{margin-bottom:.65rem}
+.coachgroup-head h3{font-size:.92rem; color:var(--navy-900); margin:0 0 .15rem; text-transform:uppercase; letter-spacing:.04em}
+.coachgroup-head p{margin:0; font-size:.82rem; color:var(--muted)}
+.framegrid.cols1{grid-template-columns:1fr}
+.framegrid.cols2{grid-template-columns:repeat(2,1fr)}
+.framecard.primary{border-color:var(--navy-500); background:linear-gradient(135deg,#fff,var(--navy-50))}
+.framecard.primary.on{border-color:var(--navy-900); background:var(--navy-100)}
+.dpickrow{display:grid; grid-template-columns:repeat(4,1fr); gap:.6rem; margin-top:.45rem}
+.dpick{
+  text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:var(--r);
+  padding:.65rem .75rem; cursor:pointer; display:flex; flex-direction:column; gap:.2rem;
+  transition:border-color .15s, background .15s;
+}
+.dpick:hover{border-color:var(--navy-400); background:var(--navy-50)}
+.dpick.on{border-color:var(--navy-900); background:var(--navy-900); color:#fff}
+.dpick .dp-top{display:flex; align-items:center; justify-content:space-between; gap:.35rem; font-weight:800; font-size:.88rem}
+.dpick .dp-dot{width:10px; height:10px; border-radius:50%; flex:none}
+.dpick .dp-sub{font-size:.75rem; color:var(--muted)}
+.dpick.on .dp-sub{color:var(--navy-200)}
+.meetpick{display:grid; grid-template-columns:1fr 1fr; gap:.65rem; margin-top:.45rem}
+.meetbtn{
+  text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:var(--r);
+  padding:.75rem .9rem; cursor:pointer; font-weight:700; font-size:.88rem; color:var(--navy-900);
+  transition:border-color .15s, background .15s;
+}
+.meetbtn:hover{border-color:var(--navy-400); background:var(--navy-50)}
+.meetbtn.on{border-color:var(--navy-900); background:var(--navy-900); color:#fff}
+@media (max-width:860px){
+  .framegrid.cols2,.dpickrow,.meetpick{grid-template-columns:1fr}
+}

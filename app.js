@@ -4,7 +4,7 @@
 (function (W, D) {
 'use strict';
 var E = W.LDLH_ENGINE, K = W.LDLH_DATA;
-var S = { lang:'vi', page:'home', diag:null, goal:null, coach:null, coachTab:'', review:null, reviewType:'bt1' };
+var S = { lang:'vi', page:'home', diag:null, goal:null, coach:null, coachTab:'', coachDLevel:'D1', coachDMeeting:'m1', review:null, reviewType:'bt1' };
 
 /* ---------- tiện ích DOM ---------- */
 function $(s, r){ return (r||D).querySelector(s); }
@@ -242,6 +242,17 @@ function paintDiag(){
       ['D1','D2','D3','D4'].map(function(x){ return '<button class="btn ghost sm'+(x===lv?' on':'')+'" data-lv="'+x+'">'+x+'</button>'; }).join('') +
       '</div></div></div>' +
 
+    '<div class="card stylecard"><h2>'+esc(T.styleTitle)+'</h2>' +
+      '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.35rem 0 .75rem">' +
+        '<span class="sbadge">'+DL.style+' · '+esc(st.name)+'</span>' +
+        '<span class="note">'+esc(st.profile)+'</span></div>' +
+      '<table class="minitable">' +
+        '<tr><td class="k">'+esc(T.intentLabel)+'</td><td>'+esc(st.intent)+'</td></tr>' +
+        '<tr><td class="k">'+esc(T.howLabel)+'</td><td>'+esc(st.ratio)+'</td></tr></table>' +
+      '<p style="margin:.85rem 0 .35rem;font-size:.84rem;font-weight:700">'+esc(T.kwTitle)+'</p>' +
+      '<div class="chips">'+st.keywords.map(function(k){ return '<span class="chip">'+esc(k)+'</span>'; }).join('')+'</div>' +
+      '<div class="btnrow"><button class="btn sm" id="d-go-coach">'+esc(T.goCoachBtn)+'</button></div></div>' +
+
     '<div class="card"><h3>'+esc(T.needsTitle)+'</h3><ul class="needs">' +
       info.needs.map(function(n){ return '<li>'+esc(n)+'</li>'; }).join('') + '</ul></div>' +
     '<div class="card"><h3>'+esc(T.signsTitle)+'</h3><ul class="needs">' +
@@ -262,6 +273,17 @@ function paintDiag(){
   });
   $('#d-starter').onclick = function(){ showFrame('m1'); };
   $('#d-follow').onclick  = function(){ showFrame('m2'); };
+  if ($('#d-go-coach')) $('#d-go-coach').onclick = function(){
+    S.coachTab = 'dlevel';
+    S.coachDLevel = S.diag.level;
+    S.coachDMeeting = 'm1';
+    S.coach = null;
+    go('coach');
+    renderCoach();
+    if ($('#cd-name')) $('#cd-name').value = S.diag.name || '';
+    if ($('#cd-sit'))  $('#cd-sit').value  = S.diag.desc || '';
+    if ($('#cd-goal')) $('#cd-goal').value = S.diag.task || '';
+  };
 }
 
 function diagVars(){
@@ -309,22 +331,35 @@ function renderCoach(){
     head(T.eyebrow, T.h1, T.lede) +
     '<div class="card"><div class="cardhead"><span class="secnum">1</span><div>' +
       '<h2>'+esc(T.pickTitle)+'</h2><p class="sub">'+esc(T.pickLede)+'</p></div></div>' +
-      '<div class="framegrid">' + T.pick.map(function(f){
-        return '<button class="framecard'+(S.coachTab===f[0]?' on':'')+'" data-frame="'+f[0]+'">' +
-          '<span class="ft">'+esc(f[1])+'</span><span class="fd">'+esc(f[2])+'</span></button>';
-      }).join('') + '</div></div>' +
+
+      '<div class="coachgroup">' +
+        '<div class="coachgroup-head"><h3>'+esc(T.groupDTitle)+'</h3><p>'+esc(T.groupDSub)+'</p></div>' +
+        '<div class="framegrid cols1">' + T.pickD.map(function(f){
+          return '<button class="framecard primary'+(S.coachTab===f[0]?' on':'')+'" data-frame="'+f[0]+'">' +
+            '<span class="ft">'+esc(f[1])+'</span><span class="fd">'+esc(f[2])+'</span></button>';
+        }).join('') + '</div></div>' +
+
+      '<div class="coachgroup">' +
+        '<div class="coachgroup-head"><h3>'+esc(T.groupSpecialTitle)+'</h3><p>'+esc(T.groupSpecialSub)+'</p></div>' +
+        '<div class="framegrid cols2">' + T.pick.map(function(f){
+          return '<button class="framecard'+(S.coachTab===f[0]?' on':'')+'" data-frame="'+f[0]+'">' +
+            '<span class="ft">'+esc(f[1])+'</span><span class="fd">'+esc(f[2])+'</span></button>';
+        }).join('') + '</div></div>' +
+    '</div>' +
     '<div id="c-frame"></div>';
   $$('[data-frame]').forEach(function(b){
     b.onclick = function(){ S.coachTab = b.getAttribute('data-frame'); S.coach = null; renderCoach(); paintFrameTheory(); };
   });
-  if (S.coachTab && S.coach !== undefined) paintFrameTheory();
+  if (S.coachTab) paintFrameTheory();
 }
 
-/* ---- lý thuyết của khung đang chọn, rồi tới phần người dùng nhập ---- */
+/* ---- lý thuyết + form nhập liệu cho từng khung ---- */
 function paintFrameTheory(){
   var T = t().coach, k = S.coachTab;
   if (!k) return;
-  var theory = k === 'acc' ? theoryAcc() : (k === 'sbia' ? theorySbia() : theory5A());
+  if (k === 'dlevel'){ paintDLevelForm(); return; }
+  var theory = k === 'problem' ? theoryProblem()
+             : (k === 'acc' ? theoryAcc() : (k === 'sbia' ? theorySbia() : theory5A()));
   $('#c-frame').innerHTML =
     '<div class="card"><div class="cardhead"><span class="secnum">2</span><div>' +
       '<h2>'+esc(T.theoryTitle)+'</h2></div></div>' + theory + '</div>' +
@@ -336,6 +371,102 @@ function paintFrameTheory(){
     '<div class="result" id="c-res"></div>';
   $('#c-run').onclick = runCoach;
   $('#c-clear').onclick = function(){ S.coach=null; paintFrameTheory(); };
+}
+
+/* ---- Nhánh 1: Coaching theo cấp độ phát triển D1–D4 ---- */
+function paintDLevelForm(){
+  var T = t().coach;
+  var dBtns = ['D1','D2','D3','D4'].map(function(lv){
+    var DL = K.dLevels[lv], info = DL[S.lang], st = K.styles[DL.style][S.lang];
+    return '<button type="button" class="dpick'+(S.coachDLevel===lv?' on':'')+'" data-dlv="'+lv+'">' +
+      '<span class="dp-top"><span>'+lv+' → '+DL.style+'</span><span class="dp-dot" style="background:'+DL.color+'"></span></span>' +
+      '<span class="dp-sub">'+esc(info.name)+' · '+esc(st.name)+'</span></button>';
+  }).join('');
+
+  $('#c-frame').innerHTML =
+    '<div class="card"><div class="cardhead"><span class="secnum">2</span><div>' +
+      '<h2>'+esc(T.groupDTitle)+'</h2><p class="sub">'+esc(T.groupDSub)+'</p></div></div>' +
+      '<label class="f">'+esc(T.dLevelPickLabel)+'</label>' +
+      '<div class="dpickrow">'+dBtns+'</div>' +
+      '<label class="f" for="cd-name">'+esc(T.nameLabel)+' <span class="opt">'+(S.lang==='vi'?'· tùy chọn':'· optional')+'</span></label>' +
+      '<input type="text" id="cd-name" placeholder="'+esc(T.namePh)+'">' +
+      '<label class="f" for="cd-sit">'+esc(T.dSitLabel)+'</label>' +
+      '<textarea id="cd-sit" rows="3" placeholder="'+esc(T.dSitPh)+'"></textarea>' +
+      '<label class="f" for="cd-goal">'+esc(T.dGoalLabel)+'</label>' +
+      '<textarea id="cd-goal" rows="2" placeholder="'+esc(T.dGoalPh)+'"></textarea>' +
+      '<label class="f">'+esc(T.dMeetingLabel)+'</label>' +
+      '<div class="meetpick">' +
+        '<button type="button" class="meetbtn'+(S.coachDMeeting==='m1'?' on':'')+'" data-dmeet="m1">'+esc(T.dMeeting1)+'</button>' +
+        '<button type="button" class="meetbtn'+(S.coachDMeeting==='m2'?' on':'')+'" data-dmeet="m2">'+esc(T.dMeeting2)+'</button>' +
+      '</div>' +
+      '<div class="btnrow"><button class="btn" id="cd-run">'+esc(T.dBtn)+'</button>' +
+      '<button class="btn ghost" id="cd-clear">'+esc(T.reset)+'</button></div></div>' +
+    '<div class="result" id="c-res"></div>';
+
+  $$('[data-dlv]', $('#c-frame')).forEach(function(b){
+    b.onclick = function(){
+      S.coachDLevel = b.getAttribute('data-dlv');
+      $$('[data-dlv]', $('#c-frame')).forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-dlv')===S.coachDLevel); });
+      if (S.coach && S.coach.frame === 'dlevel'){ S.coach.level = S.coachDLevel; paintCoachDResult(); }
+    };
+  });
+  $$('[data-dmeet]', $('#c-frame')).forEach(function(b){
+    b.onclick = function(){
+      S.coachDMeeting = b.getAttribute('data-dmeet');
+      $$('[data-dmeet]', $('#c-frame')).forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-dmeet')===S.coachDMeeting); });
+      if (S.coach && S.coach.frame === 'dlevel'){ S.coach.meeting = S.coachDMeeting; paintCoachDResult(); }
+    };
+  });
+  $('#cd-run').onclick = runCoachD;
+  $('#cd-clear').onclick = function(){
+    ['cd-name','cd-sit','cd-goal'].forEach(function(id){ if ($('#'+id)) $('#'+id).value=''; });
+    S.coach = null; $('#c-res').className = 'result';
+  };
+}
+
+function runCoachD(){
+  var T = t().coach, sit = val('cd-sit'), goal = val('cd-goal');
+  if (!sit && !goal){ alert(T.dEmptyWarn); return; }
+  S.coach = {
+    frame:'dlevel', level:S.coachDLevel, meeting:S.coachDMeeting,
+    vars:{ NAME:val('cd-name'), SIT:sit, GOAL:goal, TASK:goal || sit }
+  };
+  paintCoachDResult();
+  $('#c-res').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function paintCoachDResult(){
+  var T = t().coach, TD = t().diag, c = S.coach, lv = c.level,
+      DL = K.dLevels[lv], st = DL.style,
+      sp = W.LDLH_STARTERS[st][S.lang], f = sp[c.meeting || 'm1'],
+      note = (c.meeting === 'm2') ? W.LDLH_STARTERS.noteReview[S.lang] : W.LDLH_STARTERS.note[S.lang];
+
+  var ctxRows = [];
+  if (c.vars.SIT)  ctxRows.push('<tr><td class="k">'+esc(T.dCtxSit)+'</td><td>'+esc(c.vars.SIT)+'</td></tr>');
+  if (c.vars.GOAL) ctxRows.push('<tr><td class="k">'+esc(T.dCtxGoal)+'</td><td>'+esc(c.vars.GOAL)+'</td></tr>');
+
+  $('#c-res').innerHTML =
+    '<div class="card"><h2>'+esc(T.dResTitle)+'</h2>' +
+    '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.3rem 0 .6rem">' +
+      '<span class="dbadge" style="background:'+DL.color+'">'+lv+' · '+esc(DL[S.lang].name)+'</span>' +
+      '<span class="sbadge">'+st+' · '+esc(sp.style)+'</span>' +
+      '<span class="chip">'+esc(f.label)+'</span></div>' +
+    (ctxRows.length ? '<table class="minitable" style="margin-bottom:.9rem">'+ctxRows.join('')+'</table>' : '') +
+    '<div class="csmeta">' + f.head.map(function(h){
+      return '<div><h5>'+esc(h[0])+'</h5><p>'+esc(h[1])+'</p></div>'; }).join('') + '</div>' +
+    '<div class="cshead"><span>'+esc(TD.colBehavior)+'</span><span>'+esc(TD.colSay)+'</span></div>' +
+    f.sections.map(function(sec){
+      return '<div class="growstep"><h4><span class="lt">'+sec.k+'</span>'+esc(sec.t)+' <span style="font-weight:500;color:var(--muted);margin-left:.35rem">'+esc(sec.e)+'</span></h4>' +
+        '<div class="cap">'+esc(sec.cap)+'</div>' +
+        sec.rows.map(function(r){
+          var line = E.personalizeStarterLine(r[1], c.vars);
+          return '<div class="line"><div class="beh">'+esc(r[0])+'</div><div class="say q">'+esc(line)+'</div></div>';
+        }).join('') + '</div>';
+    }).join('') +
+    '<p class="note">'+esc(note)+'</p>' +
+    '<div class="btnrow"><button class="btn accent" id="cd-pdf">'+esc(t().pdf.btn)+'</button></div></div>';
+  $('#c-res').className = 'result on';
+  $('#cd-pdf').onclick = pdfCoachD;
 }
 
 function fld(id, label, ph, area){
@@ -357,8 +488,13 @@ function inputsFor(k){
   }
   var common =
     '<label class="f" for="c-sit">'+esc(T.sitLabel)+'</label>' +
-    '<textarea id="c-sit" rows="6" placeholder="'+esc(T.sitPh)+'"></textarea>' +
+    '<textarea id="c-sit" rows="5" placeholder="'+esc(T.sitPh)+'"></textarea>' +
     '<div class="grid2">' + fld('c-name', T.nameLabel, T.namePh) + fld('c-task', T.taskLabel, T.taskPh) + '</div>';
+  if (k === 'problem'){
+    return common + '<div class="grid2">' + fld('c-goal', T.probGoalLabel, T.probGoalPh) + fld('c-deadline', T.deadlineLabel, T.deadlinePh) + '</div>' +
+      '<label class="f" for="c-fact">'+esc(T.factLabel)+'</label><textarea id="c-fact" rows="2" placeholder="'+esc(T.factPh)+'"></textarea>' +
+      '<label class="f" for="c-impact">'+esc(T.impactLabel)+'</label><textarea id="c-impact" rows="2" placeholder="'+esc(T.impactPh)+'"></textarea>';
+  }
   if (k === 'acc'){
     return common + '<div class="grid2">' + fld('c-deadline', T.deadlineLabel, T.deadlinePh) + fld('c-well', T.wellLabel, T.wellPh) + '</div>' +
       '<label class="f" for="c-fact">'+esc(T.factLabel)+'</label><textarea id="c-fact" rows="2" placeholder="'+esc(T.factPh)+'"></textarea>' +
@@ -371,6 +507,17 @@ function inputsFor(k){
 }
 
 /* ---------- khối lý thuyết ---------- */
+function theoryProblem(){
+  var P = K.problemSolving[S.lang], T = t().coach;
+  return '<p class="note" style="margin-top:-.3rem">'+esc(P.subtitle)+'</p>' +
+    '<table class="minitable"><tr><td class="k">'+esc(T.useWhenTitle)+'</td><td>'+esc(P.useWhen)+'</td></tr></table>' +
+    '<div class="callout"><strong>'+esc(T.rememberTitle)+':</strong> '+P.remember.map(esc).join(' · ')+'</div>' +
+    '<div class="axisgrid" style="grid-template-columns:repeat(4,1fr)">' +
+      P.steps.map(function(st){
+        return '<div class="axiscol"><h4>'+st.k+' · '+esc(st.t)+'</h4><div class="axisitem">'+esc(st.cap)+'</div></div>';
+      }).join('') + '</div>';
+}
+
 function theoryAcc(){
   var A = K.accountability[S.lang], T = t().coach;
   return '<p class="note" style="margin-top:-.3rem">'+esc(A.subtitle)+'</p>' +
@@ -391,7 +538,6 @@ function theorySbia(){
   return '<p class="note" style="margin-top:-.3rem">'+esc(SB.purpose)+'</p>' +
     '<table class="minitable"><tr><th style="width:26%">&nbsp;</th><th>'+esc(T.sbiaCor)+'</th><th>'+esc(T.sbiaPos)+'</th></tr>' +
       SB.rows.map(function(r, i){
-        var cor = K.sbia[S.lang].ex ? '' : '';
         return '<tr><td class="k"><strong style="font-size:1rem;color:var(--accent)">'+r[0]+'</strong> '+esc(r[1])+'<br><span class="note">'+esc(r[2])+'</span></td>' +
                '<td>'+esc(SBIA_EX[S.lang].cor[i])+'</td><td>'+esc(SBIA_EX[S.lang].pos[i])+'</td></tr>';
       }).join('') + '</table>' +
@@ -443,7 +589,7 @@ function runCoach(){
   if (!sit){ alert(T.emptyWarn); return; }
   var read = E.readSituation(sit, S.lang);
   S.coach = { frame:k, sit:sit, read:read, level:read.diagnosis.level,
-    vars:{ NAME: val('c-name') || read.guess.name, TASK: val('c-task'), GOAL: val('c-task'),
+    vars:{ NAME: val('c-name') || read.guess.name, TASK: val('c-task'), GOAL: val('c-goal') || val('c-task'),
            DEADLINE: val('c-deadline') || read.guess.deadline,
            WELL: val('c-well'), FACT: val('c-fact'), IMPACT: val('c-impact') } };
   paintCoachResult();
@@ -471,7 +617,27 @@ function paintCoachResult(){
   $$('[data-clv]', $('#c-res')).forEach(function(b){
     b.onclick = function(){ S.coach.level = b.getAttribute('data-clv'); paintCoachResult(); };
   });
-  if (c.frame === 'acc') paintAcc(); else if (c.frame === 'sbia') paintSbia(); else paint5A();
+  if (c.frame === 'problem') paintProblem();
+  else if (c.frame === 'acc') paintAcc();
+  else if (c.frame === 'sbia') paintSbia();
+  else paint5A();
+}
+
+function paintProblem(){
+  var T = t().coach, p = E.buildProblemSolving(S.coach.level, S.coach.vars, S.lang);
+  $('#c-out').innerHTML =
+    '<div class="card"><h2>'+esc(p.title)+'</h2>' +
+    '<div class="callout" style="margin-top:.5rem"><strong>'+esc(T.probByDTitle)+' ('+p.level+'):</strong> '+esc(p.byD)+'</div>' +
+    '<div class="cshead"><span>'+esc(t().diag.colBehavior)+'</span><span>'+esc(t().diag.colSay)+'</span></div>' +
+    p.steps.map(function(sec){
+      return '<div class="growstep"><h4><span class="lt">'+sec.k+'</span>'+esc(sec.t)+'</h4><div class="cap">'+esc(sec.cap)+'</div>' +
+        sec.lines.map(function(l){ return '<div class="line"><div class="beh">'+esc(l[0])+'</div><div class="say q">'+esc(l[1])+'</div></div>'; }).join('') +
+        '</div>';
+    }).join('') +
+    '<details class="acc"><summary>'+esc(T.checkTitle)+'</summary><div class="body"><ul class="needs" style="columns:1">' +
+      p.checklist.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('') + '</ul></div></details>' +
+    '<div class="btnrow"><button class="btn accent" id="c-pdf-p">'+esc(t().pdf.btn)+'</button></div></div>';
+  $('#c-pdf-p').onclick = function(){ pdfProblem(p); };
 }
 
 function paintAcc(){
@@ -516,18 +682,18 @@ function paintSbia(){
 
 function paint5A(){
   var T = t().coach, A = K.a5[S.lang], v = S.coach.vars, L = S.lang === 'en';
-  function trim(x, n){ x = String(x||'').trim().replace(/[.\u3002]+$/,''); return (n && x.length > n) ? x.slice(0,n)+'\u2026' : x; }
+  function trim(x, n){ x = String(x||'').trim().replace(/[.。]+$/,''); return (n && x.length > n) ? x.slice(0,n)+'…' : x; }
   var who = trim(v.FROM);
   var mine = [
     who ? (L ? 'Thank you for telling me straight, ' + who + '.'
              : 'Cảm ơn ' + who + ' đã nói thẳng với em. Em ghi nhận điều này.') : A.rows[0][3],
-    v.AGREE ? (L ? 'You\u2019re right that ' + trim(v.AGREE) + '. I agree with you there.'
+    v.AGREE ? (L ? 'You’re right that ' + trim(v.AGREE) + '. I agree with you there.'
                  : 'Đúng là ' + trim(v.AGREE) + '. Em đồng ý với ' + (who || 'anh/chị') + ' ở điểm đó.') : A.rows[1][3],
-    v.SAID ? (L ? 'On the part about \u201C' + trim(v.SAID, 70) + '\u201D, could you give me a specific example?'
-                : 'Về phần \u201C' + trim(v.SAID, 70) + '\u201D, ' + (who || 'anh/chị') + ' kể giúp em một ví dụ cụ thể được không?') : A.rows[2][3],
+    v.SAID ? (L ? 'On the part about “' + trim(v.SAID, 70) + '”, could you give me a specific example?'
+                : 'Về phần “' + trim(v.SAID, 70) + '”, ' + (who || 'anh/chị') + ' kể giúp em một ví dụ cụ thể được không?') : A.rows[2][3],
     v.CHANGE ? (L ? 'Of everything you said, the most important thing for me to change right now is ' + trim(v.CHANGE) + '.'
                   : 'Trong những điều ' + (who || 'anh/chị') + ' nói, điều quan trọng nhất em cần đổi ngay là ' + trim(v.CHANGE) + '.') : A.rows[3][3],
-    v.CHANGE ? (L ? 'From next week I will ' + trim(v.CHANGE) + ', and I\u2019ll report back to you on (date).'
+    v.CHANGE ? (L ? 'From next week I will ' + trim(v.CHANGE) + ', and I’ll report back to you on (date).'
                   : 'Từ tuần sau em sẽ ' + trim(v.CHANGE) + ', và em sẽ báo lại ' + (who || 'anh/chị') + ' vào (ngày).') : A.rows[4][3]
   ];
   $('#c-out').innerHTML =
@@ -758,6 +924,42 @@ function pdfFrame(){
                     blocks:b }, t(), file);
 }
 
+
+function pdfCoachD(){
+  var T = t().coach, P = t().pdf, c = S.coach, lv = c.level, st = K.dLevels[lv].style,
+      sp = W.LDLH_STARTERS[st][S.lang], f = sp[c.meeting || 'm1'],
+      note = (c.meeting === 'm2') ? W.LDLH_STARTERS.noteReview[S.lang] : W.LDLH_STARTERS.note[S.lang],
+      b = [];
+  b.push({ type:'box', title:st + ' · ' + sp.style + '  —  ' + f.label,
+           lines:f.head.map(function(h){ return h[0] + ': ' + h[1]; }) });
+  if (c.vars.SIT)  b.push({ type:'p', text:T.dCtxSit + ': ' + c.vars.SIT });
+  if (c.vars.GOAL) b.push({ type:'p', text:T.dCtxGoal + ': ' + c.vars.GOAL });
+  f.sections.forEach(function(sec){
+    b.push({ type:'h', text:sec.t + '  ' + sec.e, letter:sec.k });
+    b.push({ type:'cap', text:sec.cap });
+    b.push({ type:'kv', rows:sec.rows.map(function(r){ return [r[0], E.personalizeStarterLine(r[1], c.vars)]; }) });
+  });
+  b.push({ type:'note', text:note });
+  b.push({ type:'fill', label:(S.lang==='vi'?'Ghi chú của tôi trong và sau cuộc trò chuyện':'My notes during and after the conversation'), rows:5 });
+  var file = (c.meeting === 'm2' ? P.fileFollow : P.fileStarter) + '_' + st + '_' + lv;
+  W.LDLH_PDF.make({ title:T.dResTitle, subtitle:f.label, badge:lv,
+                    meta:[[P.forWhom, c.vars.NAME], [P.aboutTask, c.vars.GOAL || c.vars.SIT],
+                          [P.created, new Date().toLocaleDateString(S.lang==='vi'?'vi-VN':'en-GB')]],
+                    blocks:b }, t(), file);
+}
+
+function pdfProblem(p){
+  var T = t().coach, P = t().pdf, b = [];
+  b.push({ type:'box', title:T.probByDTitle + ' (' + p.level + ')', lines:[p.byD], tone:'dark' });
+  p.steps.forEach(function(s){
+    b.push({ type:'h', text:s.t, letter:s.k });
+    b.push({ type:'cap', text:s.cap });
+    b.push({ type:'kv', rows:s.lines });
+  });
+  b.push({ type:'box', title:T.checkTitle, lines:p.checklist.map(function(x){ return '☐ ' + x; }) });
+  W.LDLH_PDF.make({ title:p.title, subtitle:(S.coach.vars.TASK || P.footer), badge:S.coach.level, meta:metaRows(S.coach.vars), blocks:b }, t(), P.fileProblem + '_' + S.coach.level);
+}
+
 function pdfAcc(a){
   var T = t().coach, P = t().pdf, b = [];
   b.push({ type:'box', title:T.rememberTitle, lines:a.remember.map(function(x){ return '· ' + x; }), tone:'dark' });
@@ -851,18 +1053,26 @@ function setLang(l){
   if (keepRev && S.page === 'review'){ S.review = keepRev; paintFeedback(); }
   if (keepCoach && S.page === 'coach'){
     paintFrameTheory();
-    if (keepCoach.frame === 'a5'){
+    if (keepCoach.frame === 'dlevel'){
+      if ($('#cd-name')) $('#cd-name').value = keepCoach.vars.NAME || '';
+      if ($('#cd-sit'))  $('#cd-sit').value  = keepCoach.vars.SIT || '';
+      if ($('#cd-goal')) $('#cd-goal').value = keepCoach.vars.GOAL || '';
+      S.coachDLevel = keepCoach.level || 'D1';
+      S.coachDMeeting = keepCoach.meeting || 'm1';
+      runCoachD();
+    } else if (keepCoach.frame === 'a5'){
       ['from','said','agree','change'].forEach(function(k){
         var el = $('#c-a5'+k); if (el) el.value = keepCoach.vars[k.toUpperCase()] || '';
       });
+      runCoach();
     } else {
       if ($('#c-sit')) $('#c-sit').value = keepCoach.sit || '';
-      ['name','task','deadline','well','fact','impact'].forEach(function(k){
+      ['name','task','goal','deadline','well','fact','impact'].forEach(function(k){
         var el = $('#c-'+k); if (el) el.value = keepCoach.vars[k.toUpperCase()] || '';
       });
+      runCoach();
+      if (S.coach && keepCoach.level){ S.coach.level = keepCoach.level; paintCoachResult(); }
     }
-    runCoach();
-    if (S.coach && keepCoach.level){ S.coach.level = keepCoach.level; paintCoachResult(); }
   }
 }
 
