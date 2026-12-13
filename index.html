@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SLII Coach</title>
-<meta name="description" content="Công cụ ứng dụng sau khóa Lãnh đạo theo Tình huống: thiết lập mục tiêu SMART, chẩn đoán cấp độ phát triển, và dựng kịch bản coaching 1:1.">
+<title>Lãnh đạo Linh hoạt</title>
+<meta name="description" content="Công cụ ứng dụng sau khóa Lãnh đạo Linh hoạt: thiết lập mục tiêu SMART, chẩn đoán cấp độ phát triển, và dựng khung hội thoại 1:1.">
 <meta name="theme-color" content="#0a1d3c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1d3c'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3ESL%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1d3c'/%3E%3Ctext x='16' y='22' font-family='sans-serif' font-size='14' font-weight='800' fill='%23fff' text-anchor='middle'%3ELH%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 
 <header class="topbar">
   <button class="menubtn" id="menubtn" aria-label="Menu">&#9776;</button>
-  <div class="brand">SLII<span class="sup">&reg;</span><span class="tag" id="tagline">Sau khóa · Công cụ ứng dụng</span></div>
+  <div class="brand">LÃNH ĐẠO LINH HOẠT<span class="sup"></span><span class="tag" id="tagline">Sau khóa · Công cụ ứng dụng</span></div>
   <div class="spacer"></div>
   <div class="langtoggle" role="group" aria-label="Language">
     <button data-lang="vi" class="on">VI</button>
@@ -39,13 +39,17 @@
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="assets/js/fonts/bvp-normal.js"></script>
-<script src="assets/js/fonts/bvp-bold.js"></script>
-<script src="assets/js/data.js"></script>
-<script src="assets/js/i18n.js"></script>
-<script src="assets/js/engine.js"></script>
-<script src="assets/js/review.js"></script>
-<script src="assets/js/pdf.js"></script>
-<script src="assets/js/app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="bvp-normal.js"></script>
+<script src="bvp-bold.js"></script>
+<script>window.SLII_MODEL_IMG={vi:"mo-hinh-vi.png",en:"mo-hinh-en.png"};</script>
+<script src="data.js"></script>
+<script src="i18n.js"></script>
+<script src="starters.js"></script>
+<script src="engine.js"></script>
+<script src="review.js"></script>
+<script src="homework.js"></script>
+<script src="pdf.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
