@@ -13,12 +13,18 @@ function norm(s){
     .replace(/đ/g,'d').replace(/\s+/g,' ').trim();
 }
 function hits(text, list){
-  var t = ' ' + norm(text) + ' ', found = [];
+  var t = ' ' + norm(text) + ' ', raw = ' ' + String(text||'').normalize('NFC').toLowerCase().replace(/\s+/g,' ') + ' ', found = [];
   list.forEach(function(k){
-    var n = norm(k);
-    if (n && t.indexOf(' '+n) > -1 || t.indexOf(n) > -1 && n.length > 4) {
-      if (found.indexOf(k) === -1) found.push(k);
+    var n = norm(k), hit;
+    if (!n) return;
+    if (n.length <= 4) {
+      /* từ ngắn: so khớp nguyên từ và giữ dấu, để "sợ" không bắt nhầm "hồ sơ", "mới" không bắt nhầm "mọi" */
+      var kw = k.normalize('NFC').toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      hit = new RegExp('(^|[^0-9a-z\u00c0-\u024f\u1e00-\u1eff])' + kw + '(?=$|[^0-9a-z\u00c0-\u024f\u1e00-\u1eff])').test(raw);
+    } else {
+      hit = t.indexOf(' '+n) > -1 || t.indexOf(n) > -1;
     }
+    if (hit && found.indexOf(k) === -1) found.push(k);
   });
   return found;
 }
@@ -75,6 +81,19 @@ function diagnose(text, lang){
     commHigh: hits(t, LEX.commHigh), commLow: hits(t, LEX.commLow), commVar: hits(t, LEX.commVar),
     doesAlone: hits(t, LEX.doesAlone), needsDir: hits(t, LEX.needsDir)
   };
+  /* bỏ cụm bị cụm dài hơn ở phía ngược lại "nuốt" mất:
+     "không cần tôi" không phải "cần tôi", "không tự tin" không phải "tự tin" */
+  function prune(a, b){
+    var all = [];
+    a.forEach(function(k){ ev[k].forEach(function(x){ all.push(norm(x)); }); });
+    b.forEach(function(k){
+      ev[k] = ev[k].filter(function(x){ var n = norm(x); return !all.some(function(y){ return y.length > n.length && y.indexOf(n) > -1; }); });
+    });
+  }
+  prune(['compHigh','doesAlone'], ['compLow','needsDir']);
+  prune(['compLow','needsDir'], ['compHigh','doesAlone']);
+  prune(['commHigh'], ['commLow','commVar']);
+  prune(['commLow','commVar'], ['commHigh']);
   // trục NĂNG LỰC: dương = làm được việc; âm = đang học việc
   var comp = ev.compHigh.length * 2 + ev.doesAlone.length * 3
            - ev.compLow.length * 2 - ev.needsDir.length * 3;

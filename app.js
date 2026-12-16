@@ -3,7 +3,7 @@
    ========================================================================== */
 (function (W, D) {
 'use strict';
-var E = W.LDLH_ENGINE, K = W.LDLH_DATA;
+var E = W.LDLH_ENGINE, K = W.LDLH_DATA, ST = W.LDLH_STORE;
 var S = { lang:'vi', page:'home', diag:null, goal:null, coach:null, coachTab:'', coachDLevel:'D1', coachDMeeting:'m1', review:null, reviewType:'bt1' };
 
 /* ---------- tiện ích DOM ---------- */
@@ -50,6 +50,42 @@ function modelSVG(){
   return '<img class="modelimg" src="' + src + '" alt="' + esc(alt) + '" loading="lazy">';
 }
 
+/* ---------- ô nhân viên dùng chung (họ tên + phòng ban, chọn từ danh sách hoặc gõ mới) ---------- */
+function empFields(p){
+  var T = t().emp;
+  return '<div class="grid2">' +
+    '<div><label class="f" for="'+p+'-emp">'+esc(T.nameLabel)+'</label>' +
+      '<input type="text" id="'+p+'-emp" list="dl-emp-names" autocomplete="off" placeholder="'+esc(T.namePh)+'"></div>' +
+    '<div><label class="f" for="'+p+'-dept">'+esc(T.deptLabel)+'</label>' +
+      '<input type="text" id="'+p+'-dept" list="dl-emp-depts" autocomplete="off" placeholder="'+esc(T.deptPh)+'"></div>' +
+    '</div><p class="hint">'+esc(T.hint)+'</p>';
+}
+function wireEmp(p, onChange){
+  var n = $('#'+p+'-emp'), d = $('#'+p+'-dept');
+  if (!n) return;
+  n.addEventListener('change', function(){
+    var e = ST.findEmployee(n.value, '');
+    if (e && e.dept && !d.value.trim()) d.value = e.dept;
+    if (onChange) onChange();
+  });
+  d.addEventListener('change', function(){ if (onChange) onChange(); });
+}
+function refreshLists(){
+  var names = $('#dl-emp-names'), depts = $('#dl-emp-depts');
+  if (!names){
+    names = D.createElement('datalist'); names.id = 'dl-emp-names'; D.body.appendChild(names);
+    depts = D.createElement('datalist'); depts.id = 'dl-emp-depts'; D.body.appendChild(depts);
+  }
+  names.innerHTML = ST.employees().map(function(e){ return '<option value="'+esc(e.name)+'">'+esc(e.dept||'')+'</option>'; }).join('');
+  depts.innerHTML = ST.depts().map(function(x){ return '<option value="'+esc(x)+'">'; }).join('');
+}
+function flash(el, msg, bad){
+  if (!el) return;
+  el.textContent = msg; el.className = 'flash on' + (bad ? ' bad' : '');
+  clearTimeout(el._t); el._t = setTimeout(function(){ el.className = 'flash'; }, 4500);
+}
+function fmtDate(iso){ try { return new Date(iso).toLocaleDateString(S.lang==='vi'?'vi-VN':'en-GB'); } catch(e){ return ''; } }
+
 /* ========================================================================
    1 · THIẾT LẬP MỤC TIÊU
    ======================================================================== */
@@ -57,8 +93,13 @@ function renderGoal(){
   var T = t().goal, sm = K.smart[S.lang];
   $('#page-goal').innerHTML =
     head(T.eyebrow, T.h1, T.lede) +
-    '<div class="card"><div class="cardhead"><span class="secnum">1</span><div>' +
+    '<div class="card"><div class="cardhead"><span class="secnum">1</span><div><h2>'+esc(t().emp.title)+'</h2></div></div>' +
+      empFields('g') + '</div>' +
+
+    '<div class="card"><div class="cardhead"><span class="secnum">2</span><div>' +
       '<h2>'+esc(T.smartTitle)+'</h2><p class="sub">'+esc(T.smartLede)+'</p></div></div>' +
+      '<label class="f" for="g-ctx">'+esc(T.ctxLabel)+'</label>' +
+      '<textarea id="g-ctx" rows="2" placeholder="'+esc(T.ctxPh)+'"></textarea>' +
       '<div class="smartform">' + sm.map(function(row, i){
         return '<div class="smartq">' +
           '<div class="smartlt">'+row[0]+'</div>' +
@@ -68,29 +109,34 @@ function renderGoal(){
             '<input type="text" id="sm-'+row[0]+'" placeholder="'+esc(T.smartPh[i])+'">' +
           '</div></div>';
       }).join('') + '</div>' +
-      '<div class="btnrow"><button class="btn ghost" id="g-assemble">'+esc(T.assemble)+'</button></div></div>' +
-
-    '<div class="card"><div class="cardhead"><span class="secnum">2</span><div>' +
-      '<h2>'+esc(T.label)+'</h2></div></div>' +
-      '<textarea id="g-goal" rows="4" placeholder="'+esc(T.ph)+'"></textarea>' +
-      '<label class="f" for="g-ctx">'+esc(T.ctx)+' <span class="opt">'+(S.lang==='vi'?'· tùy chọn':'· optional')+'</span></label>' +
-      '<textarea id="g-ctx" rows="2" placeholder="'+esc(T.ctxPh)+'"></textarea>' +
-      '<div class="btnrow"><button class="btn" id="g-run">'+esc(T.btn)+'</button>' +
-      '<button class="btn ghost" id="g-clear">'+esc(T.reset)+'</button></div></div>' +
+      '<label class="f" for="g-goal">'+esc(T.sentenceLabel)+'</label>' +
+      '<textarea id="g-goal" rows="3" placeholder="'+esc(T.sentencePh)+'"></textarea>' +
+      '<div class="btnrow">' +
+        '<button class="btn ghost" id="g-assemble">'+esc(T.assemble)+'</button>' +
+        '<button class="btn" id="g-run">'+esc(T.btnReview)+'</button>' +
+        '<button class="btn ghost" id="g-clear">'+esc(T.btnReset)+'</button>' +
+        '<button class="btn accent" id="g-save">'+esc(T.btnSave)+'</button></div>' +
+      '<div class="flash" id="g-flash"></div></div>' +
+    '<div id="g-saved"></div>' +
     '<div class="result" id="g-res"></div>';
+  wireEmp('g', paintSavedGoals);
   $('#g-assemble').onclick = assembleGoal;
-  $('#g-run').onclick = runGoal;
+  $('#g-run').onclick = function(){ if (!val('g-goal')) assembleGoal(true); runGoal(); };
   $('#g-clear').onclick = function(){
     ['S','M','A','R','T'].forEach(function(L){ $('#sm-'+L).value=''; });
     $('#g-goal').value=''; $('#g-ctx').value=''; $('#g-res').className='result'; S.goal=null;
   };
+  $('#g-save').onclick = saveGoal;
+  paintSavedGoals();
 }
 
+function smartVals(){ var v = {}; ['S','M','A','R','T'].forEach(function(k){ v[k] = val('sm-'+k); }); return v; }
+
 /* ghép 5 ô S-M-A-R-T thành một câu mục tiêu */
-function assembleGoal(){
+function assembleGoal(quiet){
   var T = t().goal, L = S.lang === 'en';
-  var v = {}; ['S','M','A','R','T'].forEach(function(k){ v[k] = val('sm-'+k); });
-  if (!v.S || !v.T){ alert(T.assembleEmpty); return; }
+  var v = smartVals();
+  if (!v.S || !v.T){ if (quiet !== true) alert(T.assembleEmpty); return; }
   var parts = [v.S];
   if (v.M) parts.push((L?'to the standard of ':'đạt mức ') + v.M);
   parts.push((L?'by ':'') + v.T);
@@ -99,15 +145,48 @@ function assembleGoal(){
   var sentence = parts.join(', ').replace(/\s+,/g, ',') + '.';
   sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
   $('#g-goal').value = sentence;
-  $('#g-goal').focus();
-  $('#g-goal').scrollIntoView({ behavior:'smooth', block:'center' });
+  if (quiet !== true){ $('#g-goal').focus(); $('#g-goal').scrollIntoView({ behavior:'smooth', block:'center' }); }
+}
+
+function saveGoal(){
+  var T = t().goal, name = val('g-emp'), dept = val('g-dept');
+  if (!ST.user()){ openAuth(t().auth.needLogin); return; }
+  if (!name){ flash($('#g-flash'), T.needName, true); $('#g-emp').focus(); return; }
+  if (!val('g-goal')) assembleGoal(true);
+  var sentence = val('g-goal');
+  if (!sentence){ flash($('#g-flash'), T.needSentence, true); return; }
+  var score = null;
+  try { score = E.scoreGoal(sentence + ' ' + val('g-ctx'), S.lang).total; } catch(e){}
+  ST.saveGoal({ name:name, dept:dept, smart:smartVals(), ctx:val('g-ctx'), sentence:sentence, score:score })
+    .then(function(){ refreshLists(); paintSavedGoals(); flash($('#g-flash'), T.saved.replace('{name}', name)); })
+    .catch(function(){ flash($('#g-flash'), t().auth.err.other, true); });
+}
+
+function paintSavedGoals(){
+  var box = $('#g-saved'); if (!box) return;
+  var T = t().goal, list = ST.user() ? ST.goalsFor(val('g-emp'), val('g-dept')) : [];
+  if (!list.length){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="card flat"><h3>'+esc(T.savedTitle)+'</h3><ul class="savedlist">' +
+    list.map(function(g, i){
+      return '<li><div><span class="sd">'+esc(fmtDate(g.date))+(g.score!=null?' · '+g.score+'/100':'')+'</span>'+esc(g.sentence)+'</div>' +
+        '<button class="btn ghost sm" data-gload="'+i+'">'+esc(T.use)+'</button></li>';
+    }).join('') + '</ul></div>';
+  $$('[data-gload]', box).forEach(function(b){
+    b.onclick = function(){
+      var g = list[+b.getAttribute('data-gload')];
+      ['S','M','A','R','T'].forEach(function(k){ $('#sm-'+k).value = (g.smart && g.smart[k]) || ''; });
+      $('#g-ctx').value = g.ctx || ''; $('#g-goal').value = g.sentence || '';
+      $('#g-goal').scrollIntoView({ behavior:'smooth', block:'center' });
+    };
+  });
 }
 
 function runGoal(){
   var T = t().goal, txt = val('g-goal');
   if (!txt){ alert(T.emptyWarn); return; }
   var r = E.scoreGoal(txt + ' ' + val('g-ctx'), S.lang);
-  r.rawGoal = txt; S.goal = r;
+  r.rawGoal = txt; r.ctx = val('g-ctx'); r.smartVals = smartVals(); r.emp = val('g-emp'); r.dept = val('g-dept');
+  S.goal = r;
   var sm = K.smart, order = ['S','M','A','R','T'];
   var rows = order.map(function(L, i){
     var p = r.parts[L], pct = Math.round(p.score / p.max * 100);
@@ -160,10 +239,13 @@ function renderDiag(){
           a[1].map(function(x){ return '<div class="axisitem">'+esc(x)+'</div>'; }).join('') + '</div>';
       }).join('') + '</div></div>' +
 
-    '<div class="card"><div class="cardhead"><span class="secnum">1</span><div><h2>'+esc(T.taskLabel)+'</h2></div></div>' +
+    '<div class="card"><h2>'+esc(T.empTitle)+'</h2>' + empFields('d') + '</div>' +
+
+    '<div class="card" id="sec-task"><div class="cardhead"><span class="secnum">1</span><div><h2>'+esc(T.taskLabel)+'</h2></div></div>' +
       '<textarea id="d-task" rows="2" placeholder="'+esc(T.taskPh)+'"></textarea>' +
-      '<label class="f" for="d-name">'+esc(T.nameLabel)+' <span class="opt">'+(S.lang==='vi'?'· tùy chọn':'· optional')+'</span></label>' +
-      '<input type="text" id="d-name" placeholder="'+esc(T.namePh)+'"></div>' +
+      '<div class="btnrow"><button class="btn ghost sm" id="d-viewgoals">'+esc(T.btnViewGoals)+'</button>' +
+      '<button class="btn ghost sm" id="d-newgoal">'+esc(T.btnNewGoal)+'</button></div>' +
+      '<div id="d-goals"></div></div>' +
 
     '<div class="card"><div class="cardhead"><span class="secnum">2</span><div><h2>'+esc(T.skillTitle)+'</h2>' +
       '<p class="sub">'+esc(T.skillLede)+'</p></div></div>' +
@@ -174,17 +256,39 @@ function renderDiag(){
       '<p class="hint">'+esc(T.tickHint)+'</p>' +
       '<div class="tickcount" id="d-tickcount">'+esc(T.tickCount.replace('{n}','0'))+'</div></div>' +
 
-    '<div class="card"><div class="cardhead"><span class="secnum">3</span><div><h2>'+esc(T.descLabel)+'</h2></div></div>' +
+    '<div class="card"><div class="cardhead"><span class="secnum">3</span><div><h2>'+esc(T.commitTitle)+'</h2>' +
+      '<p class="sub">'+esc(T.commitLede)+'</p></div></div>' +
+      '<div class="tickgrid">' +
+        tickCol('mot',  T.motTitle,  T.motSub,  T.mot,   '') +
+        tickCol('conf', T.confTitle, T.confSub, T.conf2, ' alt') +
+      '</div>' +
+      '<p class="hint">'+esc(T.commitHint)+'</p>' +
+      '<div class="tickcount" id="d-commitcount">'+esc(T.commitCount.replace('{n}','0'))+'</div></div>' +
+
+    '<div class="card" id="sec-desc"><div class="cardhead"><span class="secnum">4</span><div><h2>'+esc(T.descLabel)+'</h2>' +
+      '<p class="sub">'+esc(T.descHint)+'</p></div></div>' +
       '<textarea id="d-desc" rows="6" placeholder="'+esc(T.descPh)+'"></textarea>' +
       '<div class="btnrow"><button class="btn" id="d-run">'+esc(T.btn)+'</button>' +
-      '<button class="btn ghost" id="d-clear">'+esc(T.reset)+'</button></div></div>' +
+      '<button class="btn ghost" id="d-clear">'+esc(T.reset)+'</button>' +
+      '<button class="btn accent" id="d-save">'+esc(T.save)+'</button></div>' +
+      '<div class="flash" id="d-flash"></div></div>' +
+    '<div class="empty" id="d-hint" style="display:none"></div>' +
     '<div class="result" id="d-res"></div>';
 
+  wireEmp('d', function(){ if ($('#d-goals').innerHTML) showSavedGoals(); });
   $$('#page-diag input[type=checkbox]').forEach(function(c){ c.onchange = updateTickCount; });
-  $('#d-run').onclick = runDiag;
+  $('#d-run').onclick = function(){ runDiag(); };
+  $('#d-save').onclick = function(){ saveDiag(false); };
+  $('#d-viewgoals').onclick = showSavedGoals;
+  $('#d-newgoal').onclick = function(){
+    var n = val('d-emp'), dp = val('d-dept');
+    go('goal');
+    if ($('#g-emp')){ $('#g-emp').value = n; $('#g-dept').value = dp; paintSavedGoals(); }
+  };
   $('#d-clear').onclick = function(){
-    ['d-task','d-name','d-desc'].forEach(function(i){ $('#'+i).value=''; });
+    ['d-task','d-desc'].forEach(function(i){ $('#'+i).value=''; });
     $$('#page-diag input[type=checkbox]').forEach(function(c){ c.checked = false; });
+    $('#d-goals').innerHTML = '';
     updateTickCount(); $('#d-res').className='result'; S.diag=null;
   };
 
@@ -196,94 +300,115 @@ function renderDiag(){
   }
 }
 
-function tickedCount(){ return $$('#page-diag input[type=checkbox]:checked').length; }
+function ticked(kind){ return $$('#page-diag input[data-tick="'+kind+'"]:checked').map(function(c){ return +c.value; }); }
+function tickedCount(){ return ticked('what').length + ticked('how').length; }
 function updateTickCount(){
   var el = $('#d-tickcount'); if (el) el.textContent = t().diag.tickCount.replace('{n}', tickedCount());
+  var c = $('#d-commitcount'); if (c) c.textContent = t().diag.commitCount.replace('{n}', ticked('mot').length + ticked('conf').length);
+}
+function setTicks(kind, arr){
+  $$('#page-diag input[data-tick="'+kind+'"]').forEach(function(c){ c.checked = (arr||[]).indexOf(+c.value) > -1; });
 }
 
-function runDiag(){
-  var T = t().diag, task = val('d-task'), desc = val('d-desc'), ticks = tickedCount();
-  if (!task && !desc && !ticks){ alert(T.emptyWarn); return; }
-  var d = E.diagnose(desc + ' ' + task, S.lang);
-  /* số ô tick WHAT/HOW cộng vào trục năng lực: 0–2 ô kéo xuống học việc, 5–7 ô kéo lên làm việc */
-  var bonus = ticks >= 5 ? 4 : (ticks >= 3 ? 1 : (ticks > 0 ? -3 : 0));
-  if (bonus) {
-    d.scores.comp += bonus;
-    var doing = d.scores.comp > 0, steady = d.scores.comm >= 0;
-    d.level = doing ? (steady ? 'D4' : 'D3') : (steady ? 'D1' : 'D2');
-    d.style = K.dLevels[d.level].style;
-    d.competenceAxis = doing ? 'doing' : 'learning';
-    d.why.unshift((S.lang==='en' ? 'Ticked ' : 'Đã tick ') + ticks + '/7 ' +
-      (S.lang==='en' ? 'goal-specific knowledge & skill items' : 'ô kiến thức & kỹ năng đặc thù của mục tiêu'));
-    if (d.confidence === 'none') d.confidence = ticks >= 3 ? 'medium' : 'low';
-  }
-  S.diag = { d:d, task:task, name:val('d-name'), desc:desc, level:d.level, ticks:ticks };
+function showSavedGoals(){
+  var T = t().diag, box = $('#d-goals');
+  if (!ST.user()){ box.innerHTML = '<div class="empty" style="margin-top:.75rem">'+esc(T.needLoginGoals)+'</div>'; return; }
+  var list = ST.goalsFor(val('d-emp'), val('d-dept'));
+  if (!list.length){ box.innerHTML = '<div class="empty" style="margin-top:.75rem">'+esc(T.noGoals)+'</div>'; return; }
+  box.innerHTML = '<ul class="savedlist" style="margin-top:.75rem">' + list.map(function(g, i){
+    return '<li><div><span class="sd">'+esc(fmtDate(g.date))+'</span>'+esc(g.sentence)+
+      (g.ctx ? '<span class="sctx">'+esc(g.ctx)+'</span>' : '')+'</div>' +
+      '<button class="btn ghost sm" data-dgoal="'+i+'">'+esc(T.pickGoal)+'</button></li>';
+  }).join('') + '</ul>';
+  $$('[data-dgoal]', box).forEach(function(b){
+    b.onclick = function(){ $('#d-task').value = list[+b.getAttribute('data-dgoal')].sentence; box.innerHTML = ''; };
+  });
+}
+
+function diagInput(){
+  return { name:val('d-emp'), dept:val('d-dept'), task:val('d-task'), desc:val('d-desc'),
+           what:ticked('what'), how:ticked('how'), mot:ticked('mot'), conf:ticked('conf') };
+}
+
+function runDiag(keepScroll){
+  var T = t().diag, inp = diagInput();
+  if (!inp.task && !inp.desc && !(inp.what.length + inp.how.length + inp.mot.length + inp.conf.length)){ alert(T.emptyWarn); return; }
+  var a = W.LDLH_TAILOR.analyze({ lang:S.lang, name:inp.name, task:inp.task, desc:inp.desc,
+    what:inp.what.length, how:inp.how.length, mot:inp.mot.length, conf:inp.conf.length });
+  S.diag = Object.assign({}, inp, { a:a, level:a.level, ticks:inp.what.length + inp.how.length });
+  $('#d-hint').style.display = 'none';
   paintDiag();
-  $('#d-res').scrollIntoView({ behavior:'smooth', block:'start' });
+  /* bấm Chẩn đoán là tự lưu, nếu đã đăng nhập và có tên nhân viên */
+  if (ST.user() && inp.name) saveDiag(true);
+  else if (!ST.user()) flash($('#d-flash'), T.notLogged);
+  if (keepScroll !== true) $('#sec-d').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function saveDiag(auto){
+  var T = t().diag;
+  if (!ST.user()){ if (!auto) openAuth(t().auth.needLogin); return; }
+  var inp = diagInput();
+  if (!inp.name){ flash($('#d-flash'), T.needName, true); if (!auto) $('#d-emp').focus(); return; }
+  var rec = Object.assign({}, inp, { level: S.diag ? S.diag.level : null });
+  ST.saveDiag(rec).then(function(){ refreshLists(); flash($('#d-flash'), T.savedMsg.replace('{name}', inp.name)); })
+    .catch(function(){ flash($('#d-flash'), t().auth.err.other, true); });
 }
 
 function paintDiag(){
-  var T = t().diag, C = t().common, lv = S.diag.level,
+  var T = t().diag, C = t().common, a = S.diag.a, lv = S.diag.level,
       DL = K.dLevels[lv], info = DL[S.lang], st = K.styles[DL.style][S.lang];
+  function lines(arr){ return '<ul class="explain">' + arr.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('') + '</ul>'; }
+  var amb = a.ambiguity;
   var html =
-    '<div class="card"><h2>'+esc(T.resTitle)+'</h2>' +
+    /* ---- Chẩn đoán D ---- */
+    '<div class="card" id="sec-d"><h2>'+esc(T.resTitle)+'</h2>' +
     '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.9rem">' +
       '<span class="dbadge" style="background:'+DL.color+'">'+lv+' · '+esc(info.name)+'</span>' +
-      '<span class="sbadge">'+DL.style+' · '+esc(st.name)+'</span></div>' +
-    '<table class="minitable"><tr><td class="k">'+esc(C.competence)+'</td><td>'+esc(info.competence)+'</td></tr>' +
-      '<tr><td class="k">'+esc(C.commitment)+'</td><td>'+esc(info.commitment)+'</td></tr>' +
-      '<tr><td class="k">'+esc(T.intentLabel)+'</td><td>'+esc(st.intent)+'</td></tr>' +
-      '<tr><td class="k">'+esc(T.howLabel)+'</td><td>'+esc(st.ratio)+'</td></tr></table>' +
-    (S.diag.d.why.length ?
-      '<div class="whybox" style="margin-top:1rem"><strong>'+esc(T.whyTitle)+'</strong> <span class="note">('+esc(T.confLabel)+': '+esc(T.conf[S.diag.d.confidence])+')</span>' +
-      '<ul>'+S.diag.d.why.map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')+'</ul></div>'
-      : '<div class="empty" style="margin-top:1rem">'+esc(T.conf.none)+'</div>') +
-    '<div style="margin-top:1rem"><div class="note" style="margin-bottom:.4rem">'+esc(T.adjust)+'</div><div class="btnrow" style="margin:0">' +
-      ['D1','D2','D3','D4'].map(function(x){ return '<button class="btn ghost sm'+(x===lv?' on':'')+'" data-lv="'+x+'">'+x+'</button>'; }).join('') +
-      '</div></div></div>' +
+      '<span class="note">'+esc(T.confLabel)+': '+esc(T.conf[a.confidence])+'</span></div>' +
+    (S.diag.task ? '<p class="note" style="font-style:normal;margin:-.3rem 0 .6rem">'+
+      esc(S.lang==='vi' ? 'Ở việc: ' : 'On the task: ')+'<strong>'+esc(S.diag.task)+'</strong></p>' : '') +
+    '<table class="minitable diagtable">' +
+      '<tr><td class="k">'+esc(C.competence)+'</td><td><strong>'+esc(info.competence)+'</strong>'+lines(a.compLines)+'</td></tr>' +
+      '<tr><td class="k">'+esc(C.commitment)+'</td><td><strong>'+esc(info.commitment)+'</strong>'+lines(a.commLines)+'</td></tr></table>' +
+    '<div class="ambbox'+(amb.unclear?' warn':'')+'"><strong>'+esc(T.ambTitle)+':</strong> '+esc(amb.text) +
+      (amb.asks.length ? '<ul>'+amb.asks.map(function(q){ return '<li>'+esc(q)+'</li>'; }).join('')+'</ul>' : '') + '</div>' +
+    '<div class="callout"><strong>'+esc(T.riskTitle)+':</strong> '+esc(info.risk)+'</div>' +
+    '<div class="morebox"><label class="f" for="d-more" style="margin-top:0">'+esc(T.adjust)+'</label>' +
+      '<textarea id="d-more" rows="3" placeholder="'+esc(T.morePh)+'"></textarea>' +
+      '<div class="btnrow"><button class="btn sm" id="d-more-run">'+esc(T.moreBtn)+'</button>' +
+      '<button class="btn ghost sm" id="d-edit-task">'+esc(T.editAbove)+'</button></div></div></div>' +
 
-    '<div class="card stylecard"><h2>'+esc(T.styleTitle)+'</h2>' +
+    '<div class="card"><h3>'+esc(T.needsTitle)+'</h3><p class="sub" style="color:var(--muted);font-size:.84rem;margin:0">'+esc(T.needsLede)+'</p>' +
+      '<ul class="needs one">' + a.needs.map(function(n){ return '<li>'+esc(n)+'</li>'; }).join('') + '</ul></div>' +
+
+    /* ---- Phong cách S ---- */
+    '<div class="card stylecard" id="sec-s"><h2>'+esc(T.styleTitle)+'</h2>' +
       '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.35rem 0 .75rem">' +
         '<span class="sbadge">'+DL.style+' · '+esc(st.name)+'</span>' +
         '<span class="note">'+esc(st.profile)+'</span></div>' +
       '<table class="minitable">' +
         '<tr><td class="k">'+esc(T.intentLabel)+'</td><td>'+esc(st.intent)+'</td></tr>' +
         '<tr><td class="k">'+esc(T.howLabel)+'</td><td>'+esc(st.ratio)+'</td></tr></table>' +
-      '<p style="margin:.85rem 0 .35rem;font-size:.84rem;font-weight:700">'+esc(T.kwTitle)+'</p>' +
-      '<div class="chips">'+st.keywords.map(function(k){ return '<span class="chip">'+esc(k)+'</span>'; }).join('')+'</div>' +
-      '<div class="btnrow"><button class="btn sm" id="d-go-coach">'+esc(T.goCoachBtn)+'</button></div></div>' +
+      '<h3 style="margin:1rem 0 .4rem">'+esc(T.behTitle)+'</h3>' +
+      '<ol class="behlist">' + a.behaviors.map(function(b){ return '<li><strong>'+esc(b[0])+'.</strong> '+esc(b[1])+'</li>'; }).join('') + '</ol></div>' +
 
-    '<div class="card"><h3>'+esc(T.needsTitle)+'</h3><ul class="needs">' +
-      info.needs.map(function(n){ return '<li>'+esc(n)+'</li>'; }).join('') + '</ul></div>' +
-    '<div class="card"><h3>'+esc(T.signsTitle)+'</h3><ul class="needs">' +
-      info.signs.map(function(n){ return '<li>'+esc(n)+'</li>'; }).join('') + '</ul>' +
-      '<div class="callout" style="margin-bottom:0"><strong>'+esc(T.riskTitle)+':</strong> '+esc(info.risk)+'</div></div>' +
-
-    '<div class="card"><div class="cardhead"><span class="secnum">4</span><div><h2>'+esc(T.whatTitle2)+'</h2>' +
+    /* ---- Đối thoại 1:1 ---- */
+    '<div class="card" id="sec-talk"><div class="cardhead"><span class="secnum">5</span><div><h2>'+esc(T.whatTitle2)+'</h2>' +
       '<p class="sub">'+esc(T.whatLede)+'</p></div></div>' +
       '<div class="btnrow">' +
       '<button class="btn" id="d-starter">'+esc(T.btnStarter)+'</button>' +
-      '<button class="btn ghost" id="d-follow">'+esc(T.btnFollow)+'</button></div>' +
-      '<p class="note" style="margin-top:.5rem">'+esc(T.btnStarterSub)+' · '+esc(T.btnFollowSub)+'</p></div>' +
+      '<button class="btn ghost" id="d-follow">'+esc(T.btnFollow)+'</button></div></div>' +
     '<div id="d-out"></div>';
   $('#d-res').innerHTML = html;
   $('#d-res').className = 'result on';
-  $$('[data-lv]', $('#d-res')).forEach(function(b){
-    b.onclick = function(){ S.diag.level = b.getAttribute('data-lv'); paintDiag(); };
-  });
+  $('#d-more-run').onclick = function(){
+    var more = val('d-more'); if (!more){ $('#d-more').focus(); return; }
+    var d = $('#d-desc'); d.value = (d.value.trim() ? d.value.trim() + '\n' : '') + more;
+    runDiag();
+  };
+  $('#d-edit-task').onclick = function(){ $('#sec-task').scrollIntoView({ behavior:'smooth', block:'start' }); $('#d-task').focus(); };
   $('#d-starter').onclick = function(){ showFrame('m1'); };
   $('#d-follow').onclick  = function(){ showFrame('m2'); };
-  if ($('#d-go-coach')) $('#d-go-coach').onclick = function(){
-    S.coachTab = 'dlevel';
-    S.coachDLevel = S.diag.level;
-    S.coachDMeeting = 'm1';
-    S.coach = null;
-    go('coach');
-    renderCoach();
-    if ($('#cd-name')) $('#cd-name').value = S.diag.name || '';
-    if ($('#cd-sit'))  $('#cd-sit').value  = S.diag.desc || '';
-    if ($('#cd-goal')) $('#cd-goal').value = S.diag.task || '';
-  };
 }
 
 function diagVars(){
@@ -328,29 +453,21 @@ function showFrame(meeting){
 function renderCoach(){
   var T = t().coach;
   $('#page-coach').innerHTML =
-    head(T.eyebrow, T.h1, T.lede) +
-    '<div class="card"><div class="cardhead"><span class="secnum">1</span><div>' +
-      '<h2>'+esc(T.pickTitle)+'</h2><p class="sub">'+esc(T.pickLede)+'</p></div></div>' +
-
-      '<div class="coachgroup">' +
-        '<div class="coachgroup-head"><h3>'+esc(T.groupDTitle)+'</h3><p>'+esc(T.groupDSub)+'</p></div>' +
-        '<div class="framegrid cols1">' + T.pickD.map(function(f){
-          return '<button class="framecard primary'+(S.coachTab===f[0]?' on':'')+'" data-frame="'+f[0]+'">' +
-            '<span class="ft">'+esc(f[1])+'</span><span class="fd">'+esc(f[2])+'</span></button>';
-        }).join('') + '</div></div>' +
-
-      '<div class="coachgroup">' +
-        '<div class="coachgroup-head"><h3>'+esc(T.groupSpecialTitle)+'</h3><p>'+esc(T.groupSpecialSub)+'</p></div>' +
-        '<div class="framegrid cols2">' + T.pick.map(function(f){
-          return '<button class="framecard'+(S.coachTab===f[0]?' on':'')+'" data-frame="'+f[0]+'">' +
-            '<span class="ft">'+esc(f[1])+'</span><span class="fd">'+esc(f[2])+'</span></button>';
-        }).join('') + '</div></div>' +
-    '</div>' +
+    '<div class="card"><div class="coachgroup">' +
+      '<div class="coachgroup-head"><h3>'+esc(T.groupSpecialTitle)+'</h3><p>'+esc(T.groupSpecialSub)+'</p></div>' +
+      '<div class="framegrid cols2">' + T.pick.map(function(f){
+        return '<button class="framecard'+(S.coachTab===f[0]?' on':'')+'" data-frame="'+f[0]+'">' +
+          '<span class="ft">'+esc(f[1])+'</span><span class="fd">'+esc(f[2])+'</span></button>';
+      }).join('') + '</div></div></div>' +
     '<div id="c-frame"></div>';
   $$('[data-frame]').forEach(function(b){
-    b.onclick = function(){ S.coachTab = b.getAttribute('data-frame'); S.coach = null; renderCoach(); paintFrameTheory(); };
+    b.onclick = function(){ openCoach(b.getAttribute('data-frame')); };
   });
-  if (S.coachTab) paintFrameTheory();
+  if (S.coachTab && S.coachTab !== 'dlevel') paintFrameTheory();
+}
+function openCoach(k){
+  S.coachTab = k; S.coach = null; renderCoach(); paintFrameTheory(); markSub();
+  var f = $('#c-frame'); if (f) f.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
 /* ---- lý thuyết + form nhập liệu cho từng khung ---- */
@@ -856,9 +973,13 @@ function pdfReview(){
    HƯỚNG DẪN
    ======================================================================== */
 function renderGuide(){
-  var T = t().guide;
+  var T = t().guide, vid = String(W.LDLH_GUIDE_VIDEO || '').trim(), yt = vid.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/);
+  var video = !vid ? '<div class="empty">'+esc(T.videoSoon)+'</div>'
+    : (yt ? '<div class="videobox"><iframe src="https://www.youtube.com/embed/'+esc(yt[1])+'" title="'+esc(T.videoTitle)+'" allowfullscreen loading="lazy"></iframe></div>' : '') +
+      '<div class="btnrow"><a class="btn" href="'+esc(vid)+'" target="_blank" rel="noopener">'+esc(T.videoBtn)+'</a></div>';
   $('#page-guide').innerHTML =
     head(T.eyebrow, T.h1, T.lede) +
+    '<div class="card"><h2>'+esc(T.videoTitle)+'</h2>' + video + '</div>' +
     '<div class="card"><h2>'+esc(T.howTitle)+'</h2><div class="steplist">' +
       T.how.map(function(h){
         return '<div class="stepitem"><div class="stepnum">'+esc(h[0])+'</div><div>' +
@@ -899,7 +1020,10 @@ function pdfGoal(){
   else b.push({ type:'fill', label:T.yourRewrite, rows:4 });
   b.push({ type:'h', text:T.testsTitle });
   b.push({ type:'kv', rows:K.smart.tests[S.lang] });
-  W.LDLH_PDF.make({ title:T.h1, subtitle:P.footer, blocks:b }, t(), P.fileGoal);
+  var meta = g.emp ? [[P.forWhom, g.emp + (g.dept ? ' · ' + g.dept : '')],
+                      [P.created, new Date().toLocaleDateString(S.lang==='vi'?'vi-VN':'en-GB')]] : undefined;
+  if (g.ctx) b.splice(1, 0, { type:'note', text:T.ctxLabel + ': ' + g.ctx });
+  W.LDLH_PDF.make({ title:T.h1, subtitle:P.footer, meta:meta, blocks:b }, t(), P.fileGoal);
 }
 
 function pdfFrame(){
@@ -919,7 +1043,7 @@ function pdfFrame(){
   b.push({ type:'fill', label:(S.lang==='vi'?'Ghi chú của tôi trong và sau cuộc trò chuyện':'My notes during and after the conversation'), rows:5 });
   var file = (S.diag.meeting === 'm2' ? P.fileFollow : P.fileStarter) + '_' + st + '_' + lv;
   W.LDLH_PDF.make({ title:T.starterTitle, subtitle:f.label, badge:lv,
-                    meta:[[P.forWhom, S.diag.name], [P.aboutTask, S.diag.task],
+                    meta:[[P.forWhom, S.diag.name + (S.diag.dept ? ' · ' + S.diag.dept : '')], [P.aboutTask, S.diag.task],
                           [P.created, new Date().toLocaleDateString(S.lang==='vi'?'vi-VN':'en-GB')]],
                     blocks:b }, t(), file);
 }
@@ -1008,13 +1132,30 @@ function head(eyebrow, h1, lede){
 }
 
 var PAGES = ['home','goal','diag','coach','review','guide'];
-function go(p){
-  S.page = p;
+var DIAG_SUBS = ['d','s','talk'];
+function go(p, sub){
+  S.page = p; S.sub = sub || '';
   PAGES.forEach(function(x){ $('#page-'+x).classList.toggle('on', x===p); });
   $$('.navitem').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-go')===p); });
   $('#sidebar').classList.remove('open'); $('#backdrop').classList.remove('on');
+  markSub();
+  try { history.replaceState(null, '', '#' + p + (sub ? '-' + sub : '')); } catch(e){}
+  if (p === 'diag' && sub){
+    var target = $('#sec-' + sub), hint = $('#d-hint');
+    if (target && S.diag){ if (hint) hint.style.display = 'none'; setTimeout(function(){ target.scrollIntoView({ behavior:'smooth', block:'start' }); }, 30); return; }
+    if (sub !== 'd' && hint){
+      hint.textContent = t().diag.needDiagFirst; hint.style.display = 'block';
+      setTimeout(function(){ hint.scrollIntoView({ behavior:'smooth', block:'center' }); }, 30); return;
+    }
+  }
+  if (p === 'coach' && sub){ openCoach(sub); return; }
   W.scrollTo({ top:0, behavior:'smooth' });
-  try { location.hash = p; } catch(e){}
+}
+function markSub(){
+  $$('.navsub').forEach(function(b){
+    var p = b.getAttribute('data-go'), sub = b.getAttribute('data-sub');
+    b.classList.toggle('on', S.page === p && (p === 'coach' ? S.coachTab === sub : S.sub === sub));
+  });
 }
 
 function renderNav(){
@@ -1024,18 +1165,85 @@ function renderNav(){
     '<div class="navlabel">'+esc(t().navKey)+'</div>' +
     '<button class="navitem" data-go="goal"><span class="navstep">01</span>'+esc(N.goal)+'</button>' +
     '<button class="navitem" data-go="diag"><span class="navstep">02</span>'+esc(N.diag)+'</button>' +
+    N.diagSub.map(function(x, i){ return '<button class="navsub" data-go="diag" data-sub="'+DIAG_SUBS[i]+'">'+esc(x)+'</button>'; }).join('') +
     '<button class="navitem" data-go="coach"><span class="navstep">03</span>'+esc(N.coach)+'</button>' +
+    t().coach.pick.map(function(f){ return '<button class="navsub" data-go="coach" data-sub="'+f[0]+'">'+esc(f[1])+'</button>'; }).join('') +
     '<button class="navitem" data-go="review"><span class="navstep">04</span>'+esc(N.review)+'</button>' +
     '<div class="navsep"></div>' +
     '<button class="navitem" data-go="guide"><span class="navstep">?</span>'+esc(N.guide)+'</button>';
   $$('.navitem').forEach(function(b){ b.onclick = function(){ go(b.getAttribute('data-go')); }; });
+  $$('.navsub').forEach(function(b){ b.onclick = function(){ go(b.getAttribute('data-go'), b.getAttribute('data-sub')); }; });
 }
+
+/* ========================================================================
+   ĐĂNG NHẬP · dữ liệu riêng của từng lãnh đạo, lưu trên máy này
+   ======================================================================== */
+function renderAuthBar(){
+  var A = t().auth, box = $('#authbar'); if (!box) return;
+  box.innerHTML = ST.user()
+    ? '<span class="authuser" title="'+esc(A.signedAs)+' '+esc(ST.user())+'">'+esc(ST.user())+'</span><button class="authbtn" id="auth-out">'+esc(A.logout)+'</button>'
+    : '<button class="authbtn" id="auth-open">'+esc(A.openBtn)+'</button>';
+  if ($('#auth-out')) $('#auth-out').onclick = function(){ ST.logout(); };
+  if ($('#auth-open')) $('#auth-open').onclick = function(){ openAuth(); };
+}
+function openAuth(msg, mode){
+  var A = t().auth, m = $('#authmodal');
+  if (!m){ m = D.createElement('div'); m.id = 'authmodal'; m.className = 'modalwrap'; D.body.appendChild(m); }
+  if (!mode){ try { mode = Object.keys(JSON.parse(localStorage.getItem('ldlh-users') || '{}')).length ? 'login' : 'register'; } catch(e){ mode = 'login'; } }
+  m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">' +
+    '<h2 id="auth-title">'+esc(A.title)+'</h2><p class="sub">'+esc(msg || A.lede)+'</p>' +
+    '<div class="tabs authtabs"><button class="btn ghost sm'+(mode==='login'?' on':'')+'" data-amode="login">'+esc(A.tabLogin)+'</button>' +
+      '<button class="btn ghost sm'+(mode==='register'?' on':'')+'" data-amode="register">'+esc(A.tabRegister)+'</button></div>' +
+    '<form id="auth-form" autocomplete="on">' +
+      '<label class="f" for="auth-u">'+esc(A.user)+'</label><input type="text" id="auth-u" autocomplete="username" required>' +
+      '<label class="f" for="auth-p">'+esc(A.pass)+'</label><input type="password" id="auth-p" autocomplete="'+(mode==='login'?'current-password':'new-password')+'" required>' +
+      (mode === 'register' ? '<label class="f" for="auth-p2">'+esc(A.pass2)+'</label><input type="password" id="auth-p2" autocomplete="new-password" required>' : '') +
+      '<div class="flash" id="auth-err"></div>' +
+      '<div class="btnrow"><button class="btn" type="submit" id="auth-go">'+esc(mode==='login'?A.loginBtn:A.registerBtn)+'</button>' +
+      '<button class="btn ghost" type="button" id="auth-skip">'+esc(A.skip)+'</button></div></form>' +
+    '<p class="note" style="margin:.9rem 0 0">'+esc(A.note)+'</p></div>';
+  m.classList.add('on');
+  $$('[data-amode]', m).forEach(function(b){ b.onclick = function(){ openAuth(msg, b.getAttribute('data-amode')); }; });
+  $('#auth-skip').onclick = closeAuth;
+  setTimeout(function(){ var u = $('#auth-u'); if (u) u.focus(); }, 30);
+  $('#auth-form').onsubmit = function(e){
+    e.preventDefault();
+    var u = $('#auth-u').value, p = $('#auth-p').value, err = $('#auth-err'), btn = $('#auth-go');
+    if (mode === 'register' && p !== $('#auth-p2').value){ flash(err, A.err.mismatch, true); return; }
+    btn.disabled = true; btn.textContent = A.working;
+    (mode === 'login' ? ST.login(u, p) : ST.register(u, p))
+      .then(closeAuth)
+      .catch(function(code){ flash(err, A.err[code] || A.err.other, true); btn.disabled = false; btn.textContent = mode==='login'?A.loginBtn:A.registerBtn; });
+  };
+}
+function closeAuth(){
+  var m = $('#authmodal'); if (m) m.classList.remove('on');
+  try { sessionStorage.setItem('ldlh-auth-seen', '1'); } catch(e){}
+}
+W.addEventListener('ldlh-auth', function(){
+  renderAuthBar(); refreshLists(); paintSavedGoals();
+  if ($('#d-goals') && $('#d-goals').innerHTML) showSavedGoals();
+});
 
 function renderAll(){
   $('#tagline').textContent = t().tagline;
   D.documentElement.lang = S.lang;
-  renderNav(); renderHome(); renderGoal(); renderDiag(); renderCoach(); renderReview(); renderGuide();
-  go(S.page);
+  renderNav(); renderAuthBar(); renderHome(); renderGoal(); renderDiag(); renderCoach(); renderReview(); renderGuide();
+  refreshLists();
+  go(S.page, S.page === 'coach' ? '' : S.sub);
+}
+
+/* giữ lại những gì đang nhập khi đổi ngôn ngữ */
+function snapshotForm(){
+  var keep = {};
+  $$('#page-goal input[type=text], #page-goal textarea, #page-diag input[type=text], #page-diag textarea').forEach(function(e){ if (e.id) keep[e.id] = e.value; });
+  keep.__ticks = {}; ['what','how','mot','conf'].forEach(function(k){ keep.__ticks[k] = ticked(k); });
+  return keep;
+}
+function restoreForm(keep){
+  Object.keys(keep).forEach(function(id){ if (id.indexOf('__') === 0) return; var e = $('#'+id); if (e) e.value = keep[id]; });
+  ['what','how','mot','conf'].forEach(function(k){ setTicks(k, keep.__ticks[k]); });
+  updateTickCount(); paintSavedGoals();
 }
 
 function setLang(l){
@@ -1043,29 +1251,20 @@ function setLang(l){
   S.lang = l;
   $$('.langtoggle button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-lang')===l); });
   try { localStorage.setItem('slii-lang', l); } catch(e){}
-  var keepDiag = S.diag, keepGoal = S.goal, keepCoach = S.coach, keepRev = S.review;
+  var keepDiag = S.diag, keepGoal = S.goal, keepCoach = S.coach, keepRev = S.review, form = snapshotForm();
   renderAll();
-  if (keepGoal && S.page === 'goal'){ $('#g-goal').value = keepGoal.rawGoal; runGoal(); }
-  if (keepDiag && S.page === 'diag'){
-    $('#d-task').value = keepDiag.task; $('#d-name').value = keepDiag.name; $('#d-desc').value = keepDiag.desc;
-    runDiag(); S.diag.level = keepDiag.level; paintDiag();
-  }
+  restoreForm(form);
+  if (keepGoal && S.page === 'goal'){ runGoal(); }
+  if (keepDiag && S.page === 'diag'){ runDiag(true); }
   if (keepRev && S.page === 'review'){ S.review = keepRev; paintFeedback(); }
   if (keepCoach && S.page === 'coach'){
     paintFrameTheory();
-    if (keepCoach.frame === 'dlevel'){
-      if ($('#cd-name')) $('#cd-name').value = keepCoach.vars.NAME || '';
-      if ($('#cd-sit'))  $('#cd-sit').value  = keepCoach.vars.SIT || '';
-      if ($('#cd-goal')) $('#cd-goal').value = keepCoach.vars.GOAL || '';
-      S.coachDLevel = keepCoach.level || 'D1';
-      S.coachDMeeting = keepCoach.meeting || 'm1';
-      runCoachD();
-    } else if (keepCoach.frame === 'a5'){
+    if (keepCoach.frame === 'a5'){
       ['from','said','agree','change'].forEach(function(k){
         var el = $('#c-a5'+k); if (el) el.value = keepCoach.vars[k.toUpperCase()] || '';
       });
       runCoach();
-    } else {
+    } else if (keepCoach.frame !== 'dlevel'){
       if ($('#c-sit')) $('#c-sit').value = keepCoach.sit || '';
       ['name','task','goal','deadline','well','fact','impact'].forEach(function(k){
         var el = $('#c-'+k); if (el) el.value = keepCoach.vars[k.toUpperCase()] || '';
@@ -1084,12 +1283,16 @@ D.addEventListener('DOMContentLoaded', function(){
   });
   $('#menubtn').onclick = function(){ $('#sidebar').classList.toggle('open'); $('#backdrop').classList.toggle('on'); };
   $('#backdrop').onclick = function(){ $('#sidebar').classList.remove('open'); $('#backdrop').classList.remove('on'); };
-  var h = (location.hash || '').replace('#','');
-  if (PAGES.indexOf(h) > -1) S.page = h;
+  var h = (location.hash || '').replace('#','').split('-');
+  if (PAGES.indexOf(h[0]) > -1){ S.page = h[0]; S.sub = h[1] || ''; if (S.page === 'coach' && S.sub) S.coachTab = S.sub; }
   renderAll();
   D.body.addEventListener('click', function(e){
     var b = e.target.closest('[data-go]');
     if (b && b.classList.contains('keycard')) go(b.getAttribute('data-go'));
+  });
+  ST.resume().then(function(ok){
+    var seen = false; try { seen = sessionStorage.getItem('ldlh-auth-seen') === '1'; } catch(e){}
+    if (!ok && !seen) openAuth();
   });
 });
 })(window, document);
