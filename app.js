@@ -382,9 +382,9 @@ function paintDiag(){
       '<ul class="needs one">' + a.needs.map(function(n){ return '<li>'+esc(n)+'</li>'; }).join('') + '</ul></div>' +
 
     /* ---- Phong cách S ---- */
-    '<div class="card stylecard" id="sec-s"><h2>'+esc(T.styleTitle)+'</h2>' +
+    '<div class="card stylecard '+DL.style.toLowerCase()+'" id="sec-s"><h2>'+esc(T.styleTitle)+'</h2>' +
       '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.35rem 0 .75rem">' +
-        '<span class="sbadge">'+DL.style+' · '+esc(st.name)+'</span>' +
+        '<span class="sbadge '+DL.style.toLowerCase()+'">'+DL.style+' · '+esc(st.name)+'</span>' +
         '<span class="note">'+esc(st.profile)+'</span></div>' +
       '<table class="minitable">' +
         '<tr><td class="k">'+esc(T.intentLabel)+'</td><td>'+esc(st.intent)+'</td></tr>' +
@@ -429,7 +429,7 @@ function showFrame(meeting){
   $('#d-out').innerHTML =
     '<div class="card"><h2>'+esc(T.starterTitle)+'</h2>' +
     '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.3rem 0 .2rem">' +
-      '<span class="sbadge">'+st+' · '+esc(sp.style)+'</span>' +
+      '<span class="sbadge '+st.toLowerCase()+'">'+st+' · '+esc(sp.style)+'</span>' +
       '<span class="chip">'+esc(f.label)+'</span></div>' +
     '<div class="csmeta">' + f.head.map(function(h){
       return '<div><h5>'+esc(h[0])+'</h5><p>'+esc(h[1])+'</p></div>'; }).join('') + '</div>' +
@@ -566,7 +566,7 @@ function paintCoachDResult(){
     '<div class="card"><h2>'+esc(T.dResTitle)+'</h2>' +
     '<div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.3rem 0 .6rem">' +
       '<span class="dbadge" style="background:'+DL.color+'">'+lv+' · '+esc(DL[S.lang].name)+'</span>' +
-      '<span class="sbadge">'+st+' · '+esc(sp.style)+'</span>' +
+      '<span class="sbadge '+st.toLowerCase()+'">'+st+' · '+esc(sp.style)+'</span>' +
       '<span class="chip">'+esc(f.label)+'</span></div>' +
     (ctxRows.length ? '<table class="minitable" style="margin-bottom:.9rem">'+ctxRows.join('')+'</table>' : '') +
     '<div class="csmeta">' + f.head.map(function(h){

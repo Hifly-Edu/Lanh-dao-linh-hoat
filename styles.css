@@ -414,3 +414,13 @@ a.btn{text-decoration:none}
   .authbtn{padding:.28rem .5rem; font-size:.7rem}
   .langtoggle button{padding:.28rem .5rem}
 }
+
+/* Màu phong cách S theo bảng màu mô hình: S1 đỏ, S2 cam, S3 vàng, S4 xanh lá */
+.sbadge.s1{background:var(--d1); color:#1a1a1a}
+.sbadge.s2{background:var(--d2); color:#1a1a1a}
+.sbadge.s3{background:var(--d3); color:#1a1a1a}
+.sbadge.s4{background:var(--d4); color:#1a1a1a}
+.stylecard.s1{border-left-color:var(--d1)}
+.stylecard.s2{border-left-color:var(--d2)}
+.stylecard.s3{border-left-color:var(--d3)}
+.stylecard.s4{border-left-color:var(--d4)}
