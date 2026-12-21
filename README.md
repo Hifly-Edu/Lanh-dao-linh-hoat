@@ -4,7 +4,7 @@ Web app tĩnh dành cho học viên sau khóa **Lãnh đạo theo Tình huống 
 Học viên mô tả tình huống thật bằng lời của mình, app đọc câu chữ đó và gợi ý
 kịch bản hội thoại, rồi xuất ra PDF cá nhân hóa mang đi họp 1:1.
 
-- **100% miễn phí để chạy**: HTML/CSS/JS tĩnh, không backend, không API key, không giới hạn lượt dùng.
+- HTML/CSS/JS tĩnh. Mặc định không cần backend. Khi điền `config.js` thì đăng nhập và dữ liệu nằm trên Supabase (xem `supabase/HUONG-DAN-MAY-CHU.md`).
 - **Song ngữ Việt – Anh**, chuyển bằng nút VI/EN trên thanh trên cùng.
 - **Nhập text tự do** ở mọi ô — không ép học viên chọn theo dropdown có sẵn.
 - **Tone màu navy HiFly**, không chèn logo.
