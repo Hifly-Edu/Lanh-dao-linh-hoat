@@ -1176,24 +1176,28 @@ function renderNav(){
 }
 
 /* ========================================================================
-   ĐĂNG NHẬP · dữ liệu riêng của từng lãnh đạo, lưu trên máy này
+   ĐĂNG NHẬP · dữ liệu riêng của từng lãnh đạo (trên máy này hoặc trên máy chủ)
    ======================================================================== */
 function renderAuthBar(){
   var A = t().auth, box = $('#authbar'); if (!box) return;
   box.innerHTML = ST.user()
-    ? '<span class="authuser" title="'+esc(A.signedAs)+' '+esc(ST.user())+'">'+esc(ST.user())+'</span><button class="authbtn" id="auth-out">'+esc(A.logout)+'</button>'
+    ? (ST.isTrainer() ? '<button class="authbtn" id="auth-class">'+esc(A.classBtn)+'</button>' : '') +
+      '<span class="authuser" title="'+esc(A.signedAs)+' '+esc(ST.user())+'">'+esc(ST.user())+'</span><button class="authbtn" id="auth-out">'+esc(A.logout)+'</button>'
     : '<button class="authbtn" id="auth-open">'+esc(A.openBtn)+'</button>';
   if ($('#auth-out')) $('#auth-out').onclick = function(){ ST.logout(); };
   if ($('#auth-open')) $('#auth-open').onclick = function(){ openAuth(); };
+  if ($('#auth-class')) $('#auth-class').onclick = openClass;
 }
 function openAuth(msg, mode){
   var A = t().auth, m = $('#authmodal');
   if (!m){ m = D.createElement('div'); m.id = 'authmodal'; m.className = 'modalwrap'; D.body.appendChild(m); }
+  if (ST.mustChange()){ openChangePass(); return; }
+  if (ST.server) mode = 'login';
   if (!mode){ try { mode = Object.keys(JSON.parse(localStorage.getItem('ldlh-users') || '{}')).length ? 'login' : 'register'; } catch(e){ mode = 'login'; } }
   m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">' +
-    '<h2 id="auth-title">'+esc(A.title)+'</h2><p class="sub">'+esc(msg || A.lede)+'</p>' +
-    '<div class="tabs authtabs"><button class="btn ghost sm'+(mode==='login'?' on':'')+'" data-amode="login">'+esc(A.tabLogin)+'</button>' +
-      '<button class="btn ghost sm'+(mode==='register'?' on':'')+'" data-amode="register">'+esc(A.tabRegister)+'</button></div>' +
+    '<h2 id="auth-title">'+esc(ST.server ? A.titleServer : A.title)+'</h2><p class="sub">'+esc(msg || (ST.server ? A.ledeServer : A.lede))+'</p>' +
+    (ST.server ? '' : '<div class="tabs authtabs"><button class="btn ghost sm'+(mode==='login'?' on':'')+'" data-amode="login">'+esc(A.tabLogin)+'</button>' +
+      '<button class="btn ghost sm'+(mode==='register'?' on':'')+'" data-amode="register">'+esc(A.tabRegister)+'</button></div>') +
     '<form id="auth-form" autocomplete="on">' +
       '<label class="f" for="auth-u">'+esc(A.user)+'</label><input type="text" id="auth-u" autocomplete="username" required>' +
       '<label class="f" for="auth-p">'+esc(A.pass)+'</label><input type="password" id="auth-p" autocomplete="'+(mode==='login'?'current-password':'new-password')+'" required>' +
@@ -1201,7 +1205,7 @@ function openAuth(msg, mode){
       '<div class="flash" id="auth-err"></div>' +
       '<div class="btnrow"><button class="btn" type="submit" id="auth-go">'+esc(mode==='login'?A.loginBtn:A.registerBtn)+'</button>' +
       '<button class="btn ghost" type="button" id="auth-skip">'+esc(A.skip)+'</button></div></form>' +
-    '<p class="note" style="margin:.9rem 0 0">'+esc(A.note)+'</p></div>';
+    '<p class="note" style="margin:.9rem 0 0">'+esc(ST.server ? A.noteServer : A.note)+'</p></div>';
   m.classList.add('on');
   $$('[data-amode]', m).forEach(function(b){ b.onclick = function(){ openAuth(msg, b.getAttribute('data-amode')); }; });
   $('#auth-skip').onclick = closeAuth;
@@ -1212,9 +1216,87 @@ function openAuth(msg, mode){
     if (mode === 'register' && p !== $('#auth-p2').value){ flash(err, A.err.mismatch, true); return; }
     btn.disabled = true; btn.textContent = A.working;
     (mode === 'login' ? ST.login(u, p) : ST.register(u, p))
-      .then(closeAuth)
+      .then(function(){ if (ST.mustChange()) openChangePass(); else closeAuth(); })
       .catch(function(code){ flash(err, A.err[code] || A.err.other, true); btn.disabled = false; btn.textContent = mode==='login'?A.loginBtn:A.registerBtn; });
   };
+}
+function modalBox(){
+  var m = $('#authmodal');
+  if (!m){ m = D.createElement('div'); m.id = 'authmodal'; m.className = 'modalwrap'; D.body.appendChild(m); }
+  m.classList.add('on');
+  return m;
+}
+function openChangePass(){
+  var A = t().auth, m = modalBox();
+  m.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">' +
+    '<h2 id="auth-title">'+esc(A.changeTitle)+'</h2><p class="sub">'+esc(A.changeLede)+'</p>' +
+    '<form id="pass-form">' +
+      '<label class="f" for="auth-n">'+esc(A.newPass)+'</label><input type="password" id="auth-n" autocomplete="new-password" required>' +
+      '<label class="f" for="auth-n2">'+esc(A.pass2)+'</label><input type="password" id="auth-n2" autocomplete="new-password" required>' +
+      '<div class="flash" id="auth-err"></div>' +
+      '<div class="btnrow"><button class="btn" type="submit" id="auth-go">'+esc(A.changeBtn)+'</button>' +
+      '<button class="btn ghost" type="button" id="auth-cancel">'+esc(A.logout)+'</button></div></form></div>';
+  $('#auth-cancel').onclick = function(){ ST.logout(); closeAuth(); };
+  $('#pass-form').onsubmit = function(e){
+    e.preventDefault();
+    var p = $('#auth-n').value, err = $('#auth-err'), btn = $('#auth-go');
+    if (p !== $('#auth-n2').value){ flash(err, A.err.mismatch, true); return; }
+    btn.disabled = true; btn.textContent = A.working;
+    ST.changePassword(p).then(closeAuth)
+      .catch(function(code){ flash(err, A.err[code] || A.err.other, true); btn.disabled = false; btn.textContent = A.changeBtn; });
+  };
+}
+
+/* ---- giảng viên: xem và tải dữ liệu cả lớp ---- */
+function classRows(list){
+  var A = t().auth, rows = [];
+  list.forEach(function(s){
+    var emp = {}; s.data.employees.forEach(function(e){ emp[e.id] = e; });
+    function add(type, rec, text, level){
+      var e = emp[rec.empId] || {};
+      rows.push([s.username, e.name || '', e.dept || '', type, fmtDate(rec.date), text, level || '', rec.score != null ? rec.score : '']);
+    }
+    s.data.goals.forEach(function(g){ add(A.typeGoal, g, [g.sentence, g.ctx].filter(Boolean).join(' · ')); });
+    s.data.diags.forEach(function(d){ add(A.typeDiag, d, [d.task, d.desc].filter(Boolean).join(' · '), d.level); });
+  });
+  return rows;
+}
+function csvCell(v){
+  v = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;   /* không cho Excel chạy như công thức */
+  return '"' + v.replace(/"/g,'""') + '"';
+}
+function downloadCsv(rows){
+  var csv = '\ufeff' + [t().auth.cols].concat(rows).map(function(r){ return r.map(csvCell).join(','); }).join('\r\n');
+  var a = D.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+  a.download = 'du-lieu-lop.csv';
+  D.body.appendChild(a); a.click(); a.remove();
+}
+function openClass(){
+  var A = t().auth, m = modalBox();
+  function frame(body){
+    m.innerHTML = '<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="auth-title">' +
+      '<h2 id="auth-title">'+esc(A.classTitle)+'</h2>' + body +
+      '<div class="btnrow"><button class="btn" type="button" id="class-csv" disabled>'+esc(A.exportCsv)+'</button>' +
+      '<button class="btn ghost" type="button" id="auth-cancel">'+esc(A.close)+'</button></div></div>';
+    $('#auth-cancel').onclick = closeAuth;
+  }
+  frame('<p class="sub">'+esc(A.working)+'</p>');
+  ST.classData().then(function(list){
+    var rows = classRows(list);
+    var body = list.map(function(s){
+      var mine = rows.filter(function(r){ return r[0] === s.username; });
+      var status = !s.activated ? A.notActivated : A.counts.replace('{g}', s.data.goals.length).replace('{d}', s.data.diags.length);
+      return '<details><summary><b>'+esc(s.username)+'</b> · '+esc(status)+'</summary>' +
+        (mine.length ? '<ul class="savedlist">' + mine.map(function(r){
+          return '<li><div><span class="sd">'+esc([r[4], r[3], r[1], r[2], r[6]].filter(Boolean).join(' · '))+'</span>'+esc(r[5])+'</div></li>';
+        }).join('') + '</ul>' : '') + '</details>';
+    }).join('');
+    frame(body || '<p class="sub">'+esc(A.classEmpty)+'</p>');
+    $('#class-csv').disabled = !rows.length;
+    $('#class-csv').onclick = function(){ downloadCsv(rows); };
+  }).catch(function(){ frame('<p class="sub">'+esc(A.err.network)+'</p>'); });
 }
 function closeAuth(){
   var m = $('#authmodal'); if (m) m.classList.remove('on');
@@ -1292,7 +1374,8 @@ D.addEventListener('DOMContentLoaded', function(){
   });
   ST.resume().then(function(ok){
     var seen = false; try { seen = sessionStorage.getItem('ldlh-auth-seen') === '1'; } catch(e){}
-    if (!ok && !seen) openAuth();
+    if (ST.mustChange()) openChangePass();
+    else if (!ok && !seen) openAuth();
   });
 });
 })(window, document);

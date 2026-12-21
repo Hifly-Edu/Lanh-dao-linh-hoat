@@ -4,11 +4,19 @@
    Mật khẩu không được lưu: app dùng nó để tạo khóa (PBKDF2) và mã hóa
    toàn bộ dữ liệu (AES-GCM) trước khi ghi vào localStorage.
    Quên mật khẩu thì không mở lại được dữ liệu.
+
+   Khi config.js có địa chỉ máy chủ: đăng nhập và dữ liệu nằm trên Supabase.
+   Học viên chỉ đọc/ghi phần của mình, giảng viên đọc được cả lớp
+   (phân quyền nằm ở supabase/01-thiet-lap.sql).
    ========================================================================== */
 (function (W) {
 'use strict';
 var USERS_KEY = 'ldlh-users', SESSION_KEY = 'ldlh-session', ITER = 150000;
-var cur = null; /* { u, key, data } */
+var cur = null; /* { u, key, data } · máy chủ: { u, id, role, mustChange, data } */
+var CFG = W.LDLH_SERVER || {};
+var SERVER = !!(CFG.url && CFG.key);
+var db = SERVER && W.supabase ? W.supabase.createClient(CFG.url, CFG.key, { auth:{ storage:W.sessionStorage } }) : null;
+var queue = Promise.resolve();
 
 function b64(buf){ var s = '', a = new Uint8Array(buf); for (var i=0;i<a.length;i++) s += String.fromCharCode(a[i]); return btoa(s); }
 function unb64(s){ var b = atob(s), a = new Uint8Array(b.length); for (var i=0;i<b.length;i++) a[i] = b.charCodeAt(i); return a; }
@@ -38,8 +46,43 @@ function decrypt(key, rec){
   return crypto.subtle.decrypt({ name:'AES-GCM', iv:unb64(rec.iv) }, key, unb64(rec.data))
     .then(function(p){ return JSON.parse(new TextDecoder().decode(p)); });
 }
+function slug(u){
+  return String(u||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'d')
+    .toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/ /g,'.');
+}
+function fail(error){ if (error) throw 'network'; }
+function fetchData(){
+  return db.from('user_data').select('data').eq('user_id', cur.id).maybeSingle().then(function(r){
+    fail(r.error);
+    cur.data = Object.assign(emptyData(), r.data ? r.data.data : {});
+  });
+}
+function openProfile(id){
+  return db.from('profiles').select('username, role, must_change').eq('id', id).maybeSingle().then(function(r){
+    fail(r.error);
+    if (!r.data) return db.auth.signOut().then(function(){ throw 'nouser'; });
+    cur = { u:r.data.username, id:id, role:r.data.role, mustChange:r.data.must_change, data:emptyData() };
+    return cur.mustChange ? null : fetchData();
+  });
+}
+/* Ghi lần lượt; trên máy chủ thì đọc bản mới nhất trước để không đè dữ liệu nhập từ máy khác */
+function mutate(apply){
+  var me = cur;
+  var run = queue.then(function(){
+    if (cur !== me) throw 'nologin';
+    return (SERVER ? fetchData() : Promise.resolve()).then(function(){
+      var rec = apply();
+      return persist().then(function(){ return rec; });
+    });
+  });
+  queue = run.catch(function(){});
+  return run;
+}
 function persist(){
   if (!cur) return Promise.resolve();
+  if (SERVER) return db.from('user_data')
+    .upsert({ user_id:cur.id, data:cur.data, updated_at:new Date().toISOString() })
+    .then(function(r){ fail(r.error); });
   return encrypt(cur.key, cur.data).then(function(r){
     var all = users(), me = all[norm(cur.u)];
     if (!me) return;
@@ -56,11 +99,41 @@ function changed(){ try { W.dispatchEvent(new Event('ldlh-auth')); } catch(e){} 
 
 var Store = {
   supported: ok,
-  user: function(){ return cur ? cur.u : null; },
+  server: SERVER,
+  user: function(){ return cur && !cur.mustChange ? cur.u : null; },
+  mustChange: function(){ return !!(cur && cur.mustChange); },
+  isTrainer: function(){ return !!(cur && !cur.mustChange && cur.role === 'trainer'); },
   data: function(){ return cur ? cur.data : null; },
 
+  changePassword: function(pass){
+    if (!db || !cur) return Promise.reject('nologin');
+    var p = String(pass||'');
+    if (p.length < 8 || /@123$/.test(p)) return Promise.reject('weak');
+    return db.auth.updateUser({ password:p }).then(function(r){
+      if (r.error) throw (r.error.code === 'same_password' ? 'same' : r.error.code === 'weak_password' ? 'weak' : 'network');
+      return openProfile(cur.id);
+    }).then(changed);
+  },
+
+  /* ---- giảng viên: dữ liệu cả lớp ---- */
+  classData: function(){
+    if (!Store.isTrainer()) return Promise.reject('nologin');
+    return Promise.all([
+      db.from('profiles').select('id, username, must_change').eq('role','student').order('username'),
+      db.from('user_data').select('user_id, data, updated_at')
+    ]).then(function(res){
+      fail(res[0].error); fail(res[1].error);
+      var byId = {};
+      res[1].data.forEach(function(row){ byId[row.user_id] = row; });
+      return res[0].data.map(function(p){
+        var row = byId[p.id];
+        return { username:p.username, activated:!p.must_change, data:Object.assign(emptyData(), row ? row.data : {}) };
+      });
+    });
+  },
+
   register: function(u, pass){
-    if (!ok()) return Promise.reject('unsupported');
+    if (SERVER || !ok()) return Promise.reject('unsupported');
     var name = String(u||'').trim();
     if (name.length < 2) return Promise.reject('short-user');
     if (String(pass||'').length < 6) return Promise.reject('short-pass');
@@ -78,6 +151,13 @@ var Store = {
   },
 
   login: function(u, pass){
+    if (SERVER){
+      if (!db) return Promise.reject('network');
+      return db.auth.signInWithPassword({ email:slug(u) + '@slii.local', password:pass }).then(function(r){
+        if (r.error) throw (r.error.status >= 400 && r.error.status < 500 && r.error.status !== 429 ? 'badlogin' : 'network');
+        return openProfile(r.data.user.id);
+      }).then(changed);
+    }
     if (!ok()) return Promise.reject('unsupported');
     var me = users()[norm(u)];
     if (!me) return Promise.reject('nouser');
@@ -91,6 +171,13 @@ var Store = {
   },
 
   resume: function(){
+    if (SERVER){
+      if (!db) return Promise.resolve(false);
+      return db.auth.getSession().then(function(r){
+        if (!r.data.session) return false;
+        return openProfile(r.data.session.user.id).then(function(){ changed(); return true; });
+      }).catch(function(){ cur = null; return false; });
+    }
     if (!ok()) return Promise.resolve(false);
     var s; try { s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch(e){ s = null; }
     if (!s) return Promise.resolve(false);
@@ -105,6 +192,7 @@ var Store = {
   logout: function(){
     cur = null;
     try { sessionStorage.removeItem(SESSION_KEY); } catch(e){}
+    if (db) db.auth.signOut({ scope:'local' });
     changed();
   },
 
@@ -134,10 +222,12 @@ var Store = {
   /* ---- mục tiêu ---- */
   saveGoal: function(g){
     if (!cur) return Promise.reject('nologin');
-    var e = Store.upsertEmployee(g.name, g.dept);
-    var rec = { id:uid(), empId:e.id, smart:g.smart, ctx:g.ctx, sentence:g.sentence, score:g.score, date:new Date().toISOString() };
-    cur.data.goals.push(rec);
-    return persist().then(function(){ return rec; });
+    return mutate(function(){
+      var e = Store.upsertEmployee(g.name, g.dept);
+      var rec = { id:uid(), empId:e.id, smart:g.smart, ctx:g.ctx, sentence:g.sentence, score:g.score, date:new Date().toISOString() };
+      cur.data.goals.push(rec);
+      return rec;
+    });
   },
   goalsFor: function(name, dept){
     var e = Store.findEmployee(name, dept); if (!e) return [];
@@ -147,11 +237,13 @@ var Store = {
   /* ---- chẩn đoán ---- */
   saveDiag: function(d){
     if (!cur) return Promise.reject('nologin');
-    var e = Store.upsertEmployee(d.name, d.dept);
-    var rec = Object.assign({ id:uid(), empId:e.id, date:new Date().toISOString() }, d);
-    delete rec.name; delete rec.dept;
-    cur.data.diags.push(rec);
-    return persist().then(function(){ return rec; });
+    return mutate(function(){
+      var e = Store.upsertEmployee(d.name, d.dept);
+      var rec = Object.assign({ id:uid(), empId:e.id, date:new Date().toISOString() }, d);
+      delete rec.name; delete rec.dept;
+      cur.data.diags.push(rec);
+      return rec;
+    });
   },
   diagsFor: function(name, dept){
     var e = Store.findEmployee(name, dept); if (!e) return [];

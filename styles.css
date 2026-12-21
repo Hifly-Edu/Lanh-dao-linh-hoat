@@ -424,3 +424,8 @@ a.btn{text-decoration:none}
 .stylecard.s2{border-left-color:var(--d2)}
 .stylecard.s3{border-left-color:var(--d3)}
 .stylecard.s4{border-left-color:var(--d4)}
+
+/* bảng dữ liệu lớp (giảng viên) */
+.modal.wide{max-width:760px}
+.modal.wide details{border-bottom:1px solid var(--line); padding:.55rem 0}
+.modal.wide summary{cursor:pointer; font-size:.88rem}
