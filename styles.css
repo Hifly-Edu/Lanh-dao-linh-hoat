@@ -429,3 +429,4 @@ a.btn{text-decoration:none}
 .modal.wide{max-width:760px}
 .modal.wide details{border-bottom:1px solid var(--line); padding:.55rem 0}
 .modal.wide summary{cursor:pointer; font-size:.88rem}
+body.locked .main, body.locked .sidebar{visibility:hidden}

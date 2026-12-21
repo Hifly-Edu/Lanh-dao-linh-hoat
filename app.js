@@ -1204,11 +1204,11 @@ function openAuth(msg, mode){
       (mode === 'register' ? '<label class="f" for="auth-p2">'+esc(A.pass2)+'</label><input type="password" id="auth-p2" autocomplete="new-password" required>' : '') +
       '<div class="flash" id="auth-err"></div>' +
       '<div class="btnrow"><button class="btn" type="submit" id="auth-go">'+esc(mode==='login'?A.loginBtn:A.registerBtn)+'</button>' +
-      '<button class="btn ghost" type="button" id="auth-skip">'+esc(A.skip)+'</button></div></form>' +
+      (ST.server ? '' : '<button class="btn ghost" type="button" id="auth-skip">'+esc(A.skip)+'</button>') + '</div></form>' +
     '<p class="note" style="margin:.9rem 0 0">'+esc(ST.server ? A.noteServer : A.note)+'</p></div>';
   m.classList.add('on');
   $$('[data-amode]', m).forEach(function(b){ b.onclick = function(){ openAuth(msg, b.getAttribute('data-amode')); }; });
-  $('#auth-skip').onclick = closeAuth;
+  if ($('#auth-skip')) $('#auth-skip').onclick = closeAuth;
   setTimeout(function(){ var u = $('#auth-u'); if (u) u.focus(); }, 30);
   $('#auth-form').onsubmit = function(e){
     e.preventDefault();
@@ -1236,7 +1236,7 @@ function openChangePass(){
       '<div class="flash" id="auth-err"></div>' +
       '<div class="btnrow"><button class="btn" type="submit" id="auth-go">'+esc(A.changeBtn)+'</button>' +
       '<button class="btn ghost" type="button" id="auth-cancel">'+esc(A.logout)+'</button></div></form></div>';
-  $('#auth-cancel').onclick = function(){ ST.logout(); closeAuth(); };
+  $('#auth-cancel').onclick = function(){ ST.logout(); if (!ST.server) closeAuth(); };
   $('#pass-form').onsubmit = function(e){
     e.preventDefault();
     var p = $('#auth-n').value, err = $('#auth-err'), btn = $('#auth-go');
@@ -1298,11 +1298,15 @@ function openClass(){
     $('#class-csv').onclick = function(){ downloadCsv(rows); };
   }).catch(function(){ frame('<p class="sub">'+esc(A.err.network)+'</p>'); });
 }
+/* Chế độ máy chủ: chưa đăng nhập thì không dùng được app */
+function lockApp(){ D.body.classList.toggle('locked', !!(ST.server && !ST.user())); }
 function closeAuth(){
   var m = $('#authmodal'); if (m) m.classList.remove('on');
   try { sessionStorage.setItem('ldlh-auth-seen', '1'); } catch(e){}
 }
 W.addEventListener('ldlh-auth', function(){
+  lockApp();
+  if (ST.server && !ST.user() && !ST.mustChange()) openAuth();
   renderAuthBar(); refreshLists(); paintSavedGoals();
   if ($('#d-goals') && $('#d-goals').innerHTML) showSavedGoals();
 });
@@ -1368,6 +1372,7 @@ D.addEventListener('DOMContentLoaded', function(){
   var h = (location.hash || '').replace('#','').split('-');
   if (PAGES.indexOf(h[0]) > -1){ S.page = h[0]; S.sub = h[1] || ''; if (S.page === 'coach' && S.sub) S.coachTab = S.sub; }
   renderAll();
+  lockApp();
   D.body.addEventListener('click', function(e){
     var b = e.target.closest('[data-go]');
     if (b && b.classList.contains('keycard')) go(b.getAttribute('data-go'));
@@ -1375,7 +1380,7 @@ D.addEventListener('DOMContentLoaded', function(){
   ST.resume().then(function(ok){
     var seen = false; try { seen = sessionStorage.getItem('ldlh-auth-seen') === '1'; } catch(e){}
     if (ST.mustChange()) openChangePass();
-    else if (!ok && !seen) openAuth();
+    else if (!ok && (ST.server || !seen)) openAuth();
   });
 });
 })(window, document);
